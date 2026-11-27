@@ -1809,7 +1809,7 @@ describe("the output's rows with no field under it #console",
           function(s) s.custom.state = "paused" end,
           function(s) s.custom.state = nil end,
           function(s) s.mode = "combined" end,
-          function(s) s.caps = "󰘲" end,
+          function(s) s.locks = "󰘲" end,
           function(s) s.cursor = { l = 1, c = 1 } end,
           function(s) s.custom.added = false end,
           --- a text that looks like two fields is one
@@ -2130,16 +2130,32 @@ describe("the status line's mode #console", function()
       end)
   end
 
+  it("packs active locks into one field in keyboard LED order", function()
+    local model = K.cc.view.input.controller.model
+    local original = love.keyboard.isModifierActive
+    for _, case in ipairs({
+      { false, false, nil }, { true, false, "󰲠" },
+      { false, true, "󰘲" }, { true, true, "󰲠󰘲" },
+    }) do
+      love.keyboard.isModifierActive = function(key)
+        return (key == 'numlock' and case[1]) or (key == 'capslock' and case[2])
+      end
+      local locks = model:get_status().locks
+      love.keyboard.isModifierActive = original
+      assert.equal(case[3], locks)
+    end
+  end)
+
   --- a field rendered in one state of the IDE is rendered again
   --- in the next: its line's colours and a pause's word go by it
-  for _, field in ipairs({ "ide_shown", "caps_shown" }) do
+  for _, field in ipairs({ "ide_shown", "locks_shown" }) do
     it("refreshes a program's idle field when " .. field .. " changes", function()
       reset({ ["main.lua"] = "compy.input.show { }\n" })
       run("run()")
       K.frame()
       local V = love.state.user_input.V
       V.ide_shown = V.statusline:ide_key()
-      V.caps_shown = V.controller.model:get_caps()
+      V.locks_shown = V.controller.model:get_locks()
       V.cursor_shown = require('view.input.cursorBlink').shown(V.cfg.blink)
       V[field] = "a state from before"
       --- the draw's calls the fixture's graphics lack
@@ -2151,7 +2167,7 @@ describe("the status line's mode #console", function()
       gfx.setBlendMode, gfx.draw = blend, draw
       assert(ok, e)
       assert.equal(V.statusline:ide_key(), V.ide_shown)
-      assert.equal(V.controller.model:get_caps(), V.caps_shown)
+      assert.equal(V.controller.model:get_locks(), V.locks_shown)
       K.keys("lctrl", "q")
       forget()
     end)
@@ -2581,12 +2597,12 @@ describe("the status line's mode #console", function()
     { "the console", "ready", "console", function(p, _, caps)
       return { label = "", project = p, state = "console",
         cursor = WIDE_CURSOR, n_lines = 1,
-        back = WIDE_BACK, mode = "combined", caps = caps }
+        back = WIDE_BACK, mode = "combined", locks = caps }
     end },
     { "a pause", "inspect", "paused", function(p, f, caps)
       return { label = "", project = p, name = f, state = "paused",
         cursor = WIDE_CURSOR, n_lines = 1,
-        back = WIDE_BACK, mode = "combined", caps = caps }
+        back = WIDE_BACK, mode = "combined", locks = caps }
     end },
     { "a running program", "running", "running", function(p, f)
       return { custom = { project = p, name = f, state = "running" },
@@ -2594,7 +2610,7 @@ describe("the status line's mode #console", function()
     end },
     { "a program's field", "running", nil, function(p, _, caps)
       return { label = p, cursor = WIDE_CURSOR, n_lines = 1,
-        caps = caps }
+        locks = caps }
     end },
   }
   --- the editor's states, and a state word with an arrow toward
@@ -2608,7 +2624,7 @@ describe("the status line's mode #console", function()
         return { custom = { project = p, name = f, state = word,
           arrow = arrow ~= "" and arrow or nil,
           line = 9999, total = 9999 },
-          cursor = WIDE_CURSOR, caps = caps }
+          cursor = WIDE_CURSOR, locks = caps }
       end }
   end
 
@@ -2617,7 +2633,7 @@ describe("the status line's mode #console", function()
     "inserting", function(p, f, caps)
       return { custom = { project = p, name = f, state = "inserting",
         line = 123456, total = 999999 },
-        cursor = { l = 1, c = 123456 }, caps = caps }
+        cursor = { l = 1, c = 123456 }, locks = caps }
     end }
 
   --- the forms a part may be drawn in: whole, or cut to `n`
@@ -2777,7 +2793,7 @@ describe("the status line's mode #console", function()
         clash = inked(sl, { custom = { project = "demo",
           name = "notes.lua", state = "inserting",
           line = 9999, total = 10000 },
-          cursor = { l = 10, c = 9999 }, caps = "󰘲" })
+          cursor = { l = 10, c = 9999 }, locks = "󰘲" })
       end)
       love.state.app_state = was
       assert.is_nil(clash)
@@ -2797,7 +2813,7 @@ describe("the status line's mode #console", function()
           project = string.rep("p", 30), name = string.rep("f", 30),
           state = "replacing", arrow = "↑",
           line = 9999, total = 9999 },
-          cursor = { l = 9999, c = 9999 }, caps = string.rep("C", 25) })
+          cursor = { l = 9999, c = 9999 }, locks = string.rep("C", 25) })
       end)
       love.state.app_state = was
       assert.is_nil(clash)
@@ -3037,7 +3053,7 @@ describe("the status line's mode #console", function()
       local clash, cells = inked(sl, { custom = { project = "demo",
         name = "notes.lua", state = "replacing",
         line = 123456, total = 999999 },
-        cursor = { l = 2, c = 12345 }, caps = "󰘲" })
+        cursor = { l = 2, c = 12345 }, locks = "󰘲" })
       love.state.app_state = was
       assert.is_nil(clash)
       local inks = { }
@@ -3081,7 +3097,7 @@ describe("the status line's mode #console", function()
         clash, cells = inked(sl, { custom = { project = "demo",
           name = "notes.lua", state = "inserting",
           line = 10, total = 30 },
-          cursor = { l = 1, c = 1 }, caps = "󰘲" })
+          cursor = { l = 1, c = 1 }, locks = "󰘲" })
       end)
       love.state.app_state = was
       assert.is_nil(clash)
@@ -3107,7 +3123,7 @@ describe("the status line's mode #console", function()
         texts = placed(sl, { label = "", project = "demo",
           name = "notes.lua", state = "paused",
           cursor = { l = 1, c = 1 }, n_lines = 1, mode = "combined",
-          caps = "󰘲" })
+          locks = "󰘲" })
       end)
       love.state.app_state = was
       contained(texts, K.cc.cfg.view.w)

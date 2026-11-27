@@ -244,7 +244,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: dsent/compy-android
-          ref: cdcbbc8c08cb6e8176ef784b64dc0eccb2a68773
+          ref: 9c6da102ca1ce559d7b36c2bcf90c99c78917928
           path: love-android
           submodules: recursive
       - name: Install Android SDK packages

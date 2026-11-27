@@ -1068,20 +1068,19 @@ function UserInputModel:jump_end()
   self.visible:check_range()
 end
 
---- Whether Caps Lock is on: it changes the case of typed
---- letters, so the status line shows it (H-NFR4.4).
---- @return boolean
-local function caps_lock()
+-- Indexed by the runtime's latch bits, Caps = 1 and Num = 2.
+local lock_symbols = { '󰘲', '󰲠', '󰲠󰘲' }
+
+--- @return string? the single keyboard indicator field, Num then Caps
+function UserInputModel:get_locks()
   if love._os == 'Android' then
-    return require('util.androidCapsLock')()
+    return lock_symbols[require('util.androidKeyboardLocks')()]
   end
   local active = love.keyboard.isModifierActive
-  return active ~= nil and active('capslock') == true
-end
-
---- @return string? the status symbol when Caps Lock is on
-function UserInputModel:get_caps()
-  return caps_lock() and '󰘲' or nil
+  if active then
+    return lock_symbols[(active('capslock') and 1 or 0)
+        + (active('numlock') and 2 or 0)]
+  end
 end
 
 --- A host that sets status_source (the file editor) has its
@@ -1103,7 +1102,7 @@ function UserInputModel:get_status()
     cursor = self.cursor,
     n_lines = self:get_n_text_lines(),
     custom = src and src() or self.custom_status,
-    caps = self:get_caps(),
+    locks = self:get_locks(),
     project = project and project() or nil,
     name = name and name() or nil,
     state = state and state() or nil,
