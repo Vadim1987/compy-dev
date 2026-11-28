@@ -300,7 +300,7 @@ function Statusline:draw(status, start_y, last_row)
       end
     end
     add(MODE_LABEL[status.mode], colors.fg2 or colors.fg)
-    add(status.caps, colors.indicator)
+    add(status.locks, colors.indicator)
     local c = type(status.cursor) == 'table' and status.cursor or nil
     local editor = custom ~= nil and custom.line ~= nil and c ~= nil
     if editor then

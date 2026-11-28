@@ -38,11 +38,11 @@ The status line says what has the screen, by its colours and in words (the maint
 
 | What has the screen | Theme | Ground | Left side | Right block |
 |---|---|---|---|---|
-| the console, a program that ended by itself included | `console` | dark gray, white text | the project and "console" (`state_source`) | the screen's mode, Caps Lock, `L-N`, the draft's cursor |
+| the console, a program that ended by itself included | `console` | dark gray, white text | the project and "console" (`state_source`) | the screen's mode, the keyboard indicators, `L-N`, the draft's cursor |
 | a live program that can act and shows no field: the bare line (`ConsoleController:running_status`) | `console` | dark gray, white text | the project, the entry file and "running" | the screen's mode, `L-N` |
 | a pause (`inspect`), an error's included | `inspect` | #A00000, white text | the project, the entry file (`name_source`) and "paused" | as the console's |
-| the editor (`editor`) | `editor` | blue, white text | the project, the file (followed by `[broken]` in the mark tone, one space between and never cut, while the file does not load) and the editor's state; while replacing, an arrow after it toward the edit's target while no row of the target is in view, `replacing↑` above the view, `replacing↓` below (`arrow` in `EditorController:_generate_status`, from `BufferView:target_side`, which reads the rows the view draws the target's yellow highlight on, its wrapped rows included; it answers whether a row of the target lies within the view's rows, and a notice band or the held key card lying over those rows for a moment does not change it) | Caps Lock, the file line and the file's line count (`L1080/1200`, or `L1201/1200` in the indicator tone at the end position), and while inserting or replacing the cursor's column in yellow (`L1082/1200:32`) |
-| a program's own field (`compy.input.show`, `compy.ask`) | `console` | dark gray, white text | the program's prompt | Caps Lock, the draft's cursor |
+| the editor (`editor`) | `editor` | blue, white text | the project, the file (followed by `[broken]` in the mark tone, one space between and never cut, while the file does not load) and the editor's state; while replacing, an arrow after it toward the edit's target while no row of the target is in view, `replacing↑` above the view, `replacing↓` below (`arrow` in `EditorController:_generate_status`, from `BufferView:target_side`, which reads the rows the view draws the target's yellow highlight on, its wrapped rows included; it answers whether a row of the target lies within the view's rows, and a notice band or the held key card lying over those rows for a moment does not change it) | The keyboard indicators, the file line and the file's line count (`L1080/1200`, or `L1201/1200` in the indicator tone at the end position), and while inserting or replacing the cursor's column in yellow (`L1082/1200:32`) |
+| a program's own field (`compy.input.show`, `compy.ask`) | `console` | dark gray, white text | the program's prompt | The keyboard indicators, the draft's cursor |
 
 The draft's cursor reads `line:column` in the console and in a program's field
 (`1:6`), in the state's yellow; in the editor the right end shows the file line
@@ -74,9 +74,11 @@ right ("Have just one space on each side"). The draft's rows out of view are
 shown by the field's own continuation cue, and the line has no more-rows mark
 ("Drop the ↕↕"). The right block is packed to the right edge: in the editor, the
 file line and line count (`L1080/1200`) with the cursor's column attached while
-inserting or replacing. The cyan Caps Lock key symbol (U+F0632) sits one cell
-to the left of the position; elsewhere, the draft's cursor at the edge, and left of it `L-N`, Caps Lock
-and the screen's mode, one column apart. Each part stands next to the one on its
+inserting or replacing. The cyan keyboard field shows a filled circled 1 for Num Lock
+(U+F0CA0), then the Caps Lock key symbol (U+F0632). Each lit lock uses
+one cell, with no space between them. When both are off the field takes
+no space. In the console the screen mode, keyboard field, scroll offset
+and draft position each have a one-column gap. Each part stands next to the one on its
 right and moves left only as that grows; none is cut or dropped, and no room is
 kept for a longer one. In the console's and a program's cursor `line:column`, a
 number above 9999 is written in thousands, `10K` for 10000 to 10999; the editor

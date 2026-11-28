@@ -197,10 +197,12 @@ revisited"*. Words is that stage, and it arrived from upstream.
 
 ## Caps Lock
 
-On Compy, the IDE status line reads the Android activity's Caps Lock state.
-Hardware key events carry the latch. At startup, on focus gain, and after
-input devices change, the activity can request the keyboard LED state from
-the rooted system, including before the first keypress.
+On Compy, the IDE reads the keyboard lock state from the Android activity.
+At startup, on focus gain, on input device changes and lock-key events,
+the activity can request the keyboard LEDs from the rooted system. The
+Num Lock light shows whether the keyboard is in keypad mode, even when
+Android's Num Lock bit differs. Without a Num Lock snapshot the activity
+uses the Android bit from hardware key events.
 
 The **key** arrives normally as `keypressed('capslock', …)`. Three things do not:
 
