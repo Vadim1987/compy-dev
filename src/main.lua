@@ -38,8 +38,11 @@ gfx = love.graphics
 
 local messages = {
   how_to_exit = 'Press Ctrl-Esc to exit',
-  dataloss_warning =
-  'DEMO: Project data is not guaranteed to persist!',
+  web_demo = [[Write and run programs in this browser demo.
+To control a robot, you'll need an actual Compy.
+Your files are saved in this browser.
+Clearing this site's data deletes them.
+After an update, the demo may no longer open older files.]],
   play_no_project =
   'Specifying a project is required for playback!',
   invalid_project =
@@ -438,7 +441,7 @@ function love.load()
     CC:run_project()
   else
     if _G.web then
-      print(messages.dataloss_warning)
+      print(messages.web_demo)
       CM.projects:deploy_examples()
     end
 
