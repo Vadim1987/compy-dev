@@ -106,6 +106,9 @@
       var loaded = false, writer = false;
       var saving = false, again = false, due = false, timer = null;
       var release = null;
+      var build = 'Compy %%RELEASE%% (IDE %%IDE%%)';
+      // Outside IndexedDB so a failed project read can still report the build.
+      var lastSaveKey = 'compy.lastSavedBuild';
 
       // Fullscreen shows only the canvas, which would hide a notice
       function keepNoticeInView() {
@@ -122,20 +125,40 @@
         note.hidden = !text;
         keepNoticeInView();
       }
+      function readError() {
+        var last;
+        try { last = localStorage.getItem(lastSaveKey); } catch (err) {}
+        var message = 'Compy could not open your saved projects. ';
+        if (last === build) {
+          message += 'Your last recorded save used this version. ';
+        } else if (last) {
+          message += 'Your last recorded save used ' + last +
+            '. This site now runs ' + build + '. ';
+        }
+        return message + 'Reload the page to try again. If it still fails, ' +
+          'you can use Compy in another browser and keep your files here. ' +
+          'To start over here, clear this site’s data in your browser settings. ' +
+          'This deletes all Compy projects saved here.';
+      }
       function save() {
         if (!loaded || !writer) return;
         if (saving) { again = true; return; }
         saving = true;
+        var hadChanges = due;
         due = false;
         FS.syncfs(false, function (err) {
           saving = false;
           if (err) {
-            due = true;
+            due = due || hadChanges;
             Module.printErr(err);
             tell('Compy could not save to this browser, so your latest ' +
               'work is not kept yet. It keeps trying. If this stays, the ' +
               'browser may be out of space for this page.');
           } else if (writer) {
+            if (hadChanges) {
+              // Saving projects still works when the browser blocks this note.
+              try { localStorage.setItem(lastSaveKey, build); } catch (err) {}
+            }
             tell('');
           }
           if (again) { again = false; save(); }
@@ -187,8 +210,7 @@
         FS.syncfs(true, function (err) {
           if (err) {
             Module.printErr(err);
-            tell('Compy could not read your saved work from this ' +
-              'browser. Reload the page to try again.');
+            tell(readError());
             if (release) release();
             return;
           }
