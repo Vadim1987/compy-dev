@@ -183,8 +183,12 @@ package-js-dir DT: version
   cd web
   node render_md.js
   rm ../$WEB/theme/bg.png
-  # cp index.html ../$WEB
-  sed -e 's:%%VERSION%%:{{VERSION}}:' index.html \
+  release=${COMPY_RELEASE_VERSION:-Development}
+  release=${release#v}
+  [[ $release == Development || $release =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+  ide_version=${COMPY_WEB_IDE_VERSION:-$(git show -s --format=%cd-%h --abbrev=8 --date=format:%Y%m%d HEAD)}
+  [[ $ide_version =~ ^[a-zA-Z0-9.-]+$ ]] || exit 1
+  sed -e "s:%%RELEASE%%:$release:" -e "s:%%IDE%%:$ide_version:" index.html \
       > ../$WEB/index.html
   cat head.html ../{{DIST}}/_readme.html \
       >  ../$WEB/readme.html

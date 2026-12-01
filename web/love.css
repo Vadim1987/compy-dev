@@ -8,6 +8,11 @@ h1 {
   font-family: monospace;
 }
 
+.demo-versions {
+  margin: 0 0 0.5em;
+  font-size: 1rem;
+}
+
 .title {
   font-size: 24pt;
 }
