@@ -27,10 +27,6 @@ body {
   height: 100vh;
 }
 
-.noscroll {
-  overflow: hidden;
-}
-
 img {
   max-width: 100%;
   height: auto;
@@ -59,11 +55,7 @@ img {
 .container {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  /* Center vertically */
-  /* align-items: center; Center horizontally */
-  flex-grow: 1;
-  /* Allow this section to grow */
+  min-height: 100vh;
 }
 
 .center {
@@ -74,11 +66,8 @@ footer {
   font-size: 12pt;
   padding-left: 10px;
   padding-bottom: 5px;
-  bottom: 0;
+  margin-top: auto;
   text-align: center;
-  width: 100vw;
-  position: fixed;
-  z-index: 1;
 }
 
 code {
@@ -90,10 +79,6 @@ li code {
   background-color: rgb(36, 36, 36);
   color: rgb(205, 205, 235);
   padding: 4px 2px;
-}
-
-.ph {
-  height: auto;
 }
 
 kbd {
