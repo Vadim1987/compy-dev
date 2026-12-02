@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 </head>
 
-<body class="noscroll">
+<body>
   <div id="storageNote" hidden style="position: fixed; top: 0; left: 0;
     right: 0; z-index: 10; padding: 0.6em; background: #fff3b0;
     color: #000; font: 16px sans-serif; text-align: center;"></div>
@@ -20,7 +20,6 @@
     <div class="container">
       <div>
         <h1 class="title">Compy</h1>
-        <p class="demo-versions">Compy release: %%RELEASE%% · IDE: %%IDE%%</p>
         <canvas id="loadingCanvas" oncontextmenu="event.preventDefault()" width="1024" height="600"></canvas>
         <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
         <p>Write and run programs in this browser demo.
@@ -35,17 +34,14 @@
         see <a href="readme.html">here</a>.
       </div>
 
-      <div class="ph">&nbsp;</div>
-      <div>
-        <footer>
-          <p>
-            <button onclick="goFullScreen();">Go Fullscreen
-              <i class="fa fa-expand" aria-hidden="true"></i></button>
-            <br>Try reloading the page if the canvas is blank
-          </p>
-        </footer>
-      </div>
-
+      <footer>
+        <p>
+          <button onclick="goFullScreen();">Go Fullscreen
+            <i class="fa fa-expand" aria-hidden="true"></i></button>
+          <br>Try reloading the page if the canvas is blank
+        </p>
+        <p class="demo-versions">Compy release: %%RELEASE%% · IDE: %%IDE%%</p>
+      </footer>
     </div>
   </center>
 
