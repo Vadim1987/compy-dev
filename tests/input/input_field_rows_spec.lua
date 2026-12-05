@@ -142,6 +142,23 @@ describe("the rows a program's field shows #input", function()
     end
   end)
 
+  it("keeps a clicked edge still while the button jitters", function()
+    local _, w = program({max_rows = 3, text = lines(5)})
+    K.keys("lctrl", "home")
+    local v = cfg()
+    local x = v.fw * 15
+    local y = love.graphics.getHeight() - Layout(v).bottom - .5 * v.fh
+    F.set_mouse_down(true)
+    F.session.mousepressed(x, y, 1, false, 1)
+    F.session.mousemoved(x + 1, y, 1, 0, false)
+    F.session.mousemoved(x + 2, y, 1, 0, false)
+    F.set_mouse_down(false)
+    F.session.mousereleased(x + 2, y, 1, false, 1)
+    assert.same({3, 7}, {w:get_cursor_pos()})
+    assert.is_false(w.model:has_selection())
+    assert.same({2, 4}, shown(w))
+  end)
+
   it("keeps joined text visible after deleting a line break", function()
     local long = string.rep("b", 65)
     local _, w = program({max_rows = 2, text = {"p", "a", long}})

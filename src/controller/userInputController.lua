@@ -912,13 +912,13 @@ function UserInputController:mousepressed(x, y, btn, touch,
   if chord == 'shift+mouse1' then
     local s = im:has_selection() and im:get_selection().start
     from = s and { s.l, s.c } or { im:get_cursor_pos() }
-    im:select_to(from[1], from[2], l, c)
+    im:select_to(from[1], from[2], l, c, true)
   elseif chord == 'mouse1' and presses == 2
       and im:select_word(l, cell) then
     self:update_view()
     return
   else
-    im:move_cursor(l, c)
+    im:move_cursor(l, c, nil, true)
   end
   self.drag_from = { from[1], from[2], im.text_changes,
     press = love.state.presses, model = im }
@@ -959,10 +959,15 @@ function UserInputController:mousereleased(
   --- the key card the moves are held back), changes nothing.
   if not from or not self:_drag_holds(from) then return end
   local last = from.last
-  if not last then return end
-  local l, c = self:_point(x, y)
-  if l ~= last[1] or c ~= last[2] then return end
-  self.model:select_to(from[1], from[2], l, c)
+  if last then
+    local l, c = self:_point(x, y)
+    if l == last[1] and c == last[2] then
+      self.model:select_to(from[1], from[2], l, c, true)
+    end
+  end
+  -- Reveal neighboring rows after the gesture, so jitter cannot select
+  -- a newly revealed line under the same pointer position.
+  self.model:reveal_cursor()
   self:update_view()
 end
 
@@ -1002,7 +1007,7 @@ function UserInputController:mousemoved(x, y, dx, dy, touch)
   end
   from.last = { l, c }
   if not down then return end
-  self.model:select_to(from[1], from[2], l, c)
+  self.model:select_to(from[1], from[2], l, c, true)
   self:update_view()
 end
 

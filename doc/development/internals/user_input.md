@@ -312,13 +312,9 @@ shows the draft and cursor its parser's syntax returns for a draft that goes on 
 the last is the project-facing `compy.input.set_cursor`/`set_text` above. The console never
 touches it programmatically.
 
-**A separate population writes the cursor's fields directly**, bypassing every mover above, and a
-sweep over cursor semantics needs both lists: `_update_cursor`, `_advance_cursor` and
-`insert_text_line`. The last is the one on a hot path — it sets `self.cursor.l` unvalidated and runs
-on **every Shift+Enter** (through `line_feed`), where the other two
-are reached rarely or not at all. The census above is *callers of the cursor API*; this is *writers
-of the content*, and a site can be neither, either or both. Enumerated with the case for reviewing
-them in `../technical_debt/input.md`, *"`_update_cursor` measures the column on the wrong line"*.
+The model also changes cursor coordinates in `_update_cursor` and
+`_advance_cursor`. Shift+Enter splits the logical line and sets the new
+cursor before refreshing the wrapped display.
 
 **`_apply_eval` is the site that converts units, and it is the reason the census is worth keeping
 accurate.** It is fed by the Lua parser, which reports an error column as a **byte** offset, while
