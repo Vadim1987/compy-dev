@@ -1,17 +1,4 @@
--- The keys of the screen modes (stage 2 of the program's canvas,
--- built as if the proposal "The Program's Canvas and the
--- Viewing Modes" were accepted, the maintainer's ruling of
--- November 17, 2026): F12 cycles text, combined and the full
--- picture in the console, idle, running or paused, and is the
--- IDE's for its whole press; it does nothing under the key card
--- and in the editor. From the full picture, while no program
--- that can act runs, any key or mouse button goes back to the
--- console's text and goes nowhere else; a program that can act
--- keeps its input, and F12 is its way back. The status line
--- names text and combined, and a pause with a picture says how
--- to see it. Events through the production gateway
--- (love.handlers, F.session), drawn through the real draw
--- functions (K.screen).
+-- F12 steps through all four views. A console key leaves the full picture.
 --
 -- Spec justification (dev testing policy): a key path from the
 -- full picture that misses the way back leaves a person there,
@@ -125,16 +112,18 @@ describe("the screen modes' keys #canvas", function()
   end)
 
   describe("F12", function()
-    it("cycles text, combined, the picture and text again",
+    it("cycles base, picture, combined, text and base again",
       function()
         K.reset()
-        assert.same("text", mode())
-        K.keys("f12")
-        assert.same("combined", mode())
+        assert.same("base", mode())
         K.keys("f12")
         assert.same("picture", mode())
         K.keys("f12")
+        assert.same("combined", mode())
+        K.keys("f12")
         assert.same("text", mode())
+        K.keys("f12")
+        assert.same("base", mode())
       end)
 
     it("acts once a press: its repeats do not cycle", function()
@@ -143,7 +132,7 @@ describe("the screen modes' keys #canvas", function()
       K.repeat_key("f12")
       K.repeat_key("f12")
       K.release("f12")
-      assert.same("combined", mode())
+      assert.same("picture", mode())
     end)
 
     it("does nothing under the key card", function()
@@ -151,14 +140,14 @@ describe("the screen modes' keys #canvas", function()
       K.hold("f1")
       K.keys("f12")
       K.release("f1")
-      assert.same("text", mode())
+      assert.same("base", mode())
     end)
 
     --- the line under the card names no mode, which would offer
     --- F12 while the card holds it back; released, the label is
     --- back (review r1's blocker)
     --- @param word string --- the line's state word
-    local function no_label_under_card(word)
+    local function no_label_under_card(word, before, label)
       K.hold("f1")
       assert.is_true(K.cc:card_shows())
       local texts = { }
@@ -166,20 +155,21 @@ describe("the screen modes' keys #canvas", function()
         texts[#texts + 1] = t.text
       end
       assert.is_true(has(texts, word), "the line under the card")
+      assert.is_false(has(texts, "base>F12"))
       assert.is_false(has(texts, "text>F12"))
       assert.is_false(has(texts, "comb>F12"))
       K.keys("f12")
       K.release("f1")
       assert.is_false(K.cc:card_shows())
-      assert.same("text", mode())
-      assert.is_true(has(status_texts(), "text>F12"),
+      assert.same(before, mode())
+      assert.is_true(has(status_texts(), label),
         "the label back once F1 is released")
     end
 
     it("leaves the line under the key card without the mode in the"
       .. " idle console", function()
         K.reset()
-        no_label_under_card("console")
+        no_label_under_card("console", "base", "base>F12")
       end)
 
     it("leaves the line under the key card without the mode in a"
@@ -189,8 +179,8 @@ describe("the screen modes' keys #canvas", function()
         K.keys("lctrl", "pause")
         K.frame()
         assert.same("inspect", K.app_state())
-        assert.same("text", mode())
-        no_label_under_card("paused")
+        assert.same("combined", mode())
+        no_label_under_card("paused", "combined", "comb>F12")
       end)
 
     it("does nothing in the editor", function()
@@ -198,9 +188,9 @@ describe("the screen modes' keys #canvas", function()
       K.open()
       K.keys("f12")
       assert.same("editor", K.app_state())
-      assert.same("text", mode())
+      assert.same("base", mode())
       K.keys("lctrl", "q")
-      assert.same("text", mode())
+      assert.same("base", mode())
     end)
 
     it("cycles while a program runs, and the program sees none of"
@@ -211,7 +201,7 @@ describe("the screen modes' keys #canvas", function()
         K.hold("f12")
         K.repeat_key("f12")
         K.release("f12")
-        assert.same("combined", mode())
+        assert.same("base", mode())
         assert.same("", seen())
       end)
 
@@ -231,9 +221,9 @@ describe("the screen modes' keys #canvas", function()
         K.keys("lctrl", "pause")
         K.frame()
         assert.same("inspect", K.app_state())
-        assert.same("text", mode())
-        K.keys("f12")
         assert.same("combined", mode())
+        K.keys("f12")
+        assert.same("text", mode())
         run("continue()")
         assert.same("running", K.app_state())
         assert.same("picture", mode())
@@ -242,12 +232,11 @@ describe("the screen modes' keys #canvas", function()
   end)
 
   describe("any key back from the full picture", function()
-    --- the full picture with nothing run, by F12 from text,
-    --- through combined
+    --- the full picture with nothing run, by F12 from base
     local function picture()
       K.reset()
       K.keys("f12")
-      K.keys("f12")
+
       assert.same("picture", mode())
     end
 
@@ -261,7 +250,7 @@ describe("the screen modes' keys #canvas", function()
       K.hold("backspace")
       assert.same("abcde", K.console_draft())
       K.keys("f12")
-      K.keys("f12")
+
       assert.same("picture", mode())
       K.repeat_key("backspace")
       assert.same("abcde", K.console_draft())
@@ -276,7 +265,7 @@ describe("the screen modes' keys #canvas", function()
         f:set_cursor_pos(1, 2)
         K.hold("right")
         K.keys("f12")
-        K.keys("f12")
+
         assert.same("picture", mode())
         K.hold("lshift")
         K.repeat_key("right")
@@ -309,7 +298,8 @@ describe("the screen modes' keys #canvas", function()
     it("goes back to text from a program's first drawing and from"
       .. " F12's picture, past combined", function()
         K.reset({ ["main.lua"] = DRAWS_ONCE })
-        K.start()
+        K.cc.model.screen:set("picture")
+        K.cc:run_project(K.PROJECT)
         assert.same("picture", mode())
         K.type("a")
         assert.same("text", mode())
@@ -325,7 +315,8 @@ describe("the screen modes' keys #canvas", function()
     it("goes to text on Ctrl+Q from a picture a program left at its"
       .. " natural end", function()
         K.reset({ ["main.lua"] = DRAWS_ONCE })
-        K.start()
+        K.cc.model.screen:set("picture")
+        K.cc:run_project(K.PROJECT)
         assert.is_false(K.cc.run_live == true)
         assert.same("picture", mode())
         K.keys("lctrl", "q")
@@ -364,10 +355,10 @@ describe("the screen modes' keys #canvas", function()
           assert.same("picture", mode())
           back()
           K.frame()
-          assert.same("text", mode())
+          assert.same("base", mode())
           assert.is_false(K.cc.run_live == true)
           assert.same(0, seen_end)
-          assert.same("", K.console_draft())
+          assert.same(name == "key" and "a" or "", K.console_draft())
         end)
     end
 
@@ -428,18 +419,18 @@ describe("the screen modes' keys #canvas", function()
               assert.same(0, byes())
             end },
           ["F12"] = { keys = { "f12" },
-            done = function() assert.same("text", mode()) end,
+            done = function() assert.same("picture", mode()) end,
             live = function()
-              assert.same("text", mode())
+              assert.same("combined", mode())
               assert.is_true(K.cc.run_live)
               assert.same(0, byes())
             end },
           --- on the full picture F1 is any key: it goes back, and
-          --- the card comes with the next press
+          --- the card opens if the stop restored a view with text
           ["F1"] = { hold = "f1",
             done = function()
-              assert.same("text", mode())
-              assert.is_false(K.cc:card_shows())
+              assert.same("base", mode())
+              assert.is_true(K.cc:card_shows())
             end,
             live = function()
               assert.is_false(K.cc:card_shows())
@@ -476,7 +467,7 @@ describe("the screen modes' keys #canvas", function()
     --- k5's finding: the click timer's derived click comes inside
     --- the frame's update, where the end is made once the update
     --- returns; the picture stays on show after that end too
-    it("keeps the picture through an end the click timer finds",
+    it("restores base at an end the click timer finds",
       function()
         K.reset({ ["main.lua"] = DRAWS_ONCE
           .. "compy.before_exit = function() end\n"
@@ -491,7 +482,7 @@ describe("the screen modes' keys #canvas", function()
         for _ = 1, 10 do K.frame(0.1) end
         assert.is_false(K.cc.run_live == true)
         assert.same(1, calls)
-        assert.same("picture", mode())
+        assert.same("base", mode())
       end)
 
     --- k6: every event kind on a finished run's picture, at once
@@ -520,43 +511,42 @@ describe("the screen modes' keys #canvas", function()
       after_each(function() End.reset() end)
       local hh = function() return love.handlers end
       local EVENTS = {
-        key = { "text", function() F.session.press("a") end },
-        repeat_key = { "picture",
-          function() F.session.repeat_press("m") end },
-        key_release = { "picture", function() F.session.release("m") end },
-        modifier = { "picture", function() F.session.press("lshift") end },
-        text = { "picture", function() F.session.type("x") end },
-        f12 = { "text", function() F.session.press("f12") end },
-        mouse_press = { "text", function()
+        key = function() F.session.press("a") end,
+        repeat_key = function() F.session.repeat_press("m") end,
+        key_release = function() F.session.release("m") end,
+        modifier = function() F.session.press("lshift") end,
+        text = function() F.session.type("x") end,
+        f12 = function() F.session.press("f12") end,
+        mouse_press = function()
           F.session.mousepressed(10, 10, 1, false, 1)
-        end },
-        mouse_release = { "picture", function()
+        end,
+        mouse_release = function()
           F.session.mousereleased(10, 10, 2, false, 1)
-        end },
-        mouse_move = { "picture", function()
+        end,
+        mouse_move = function()
           F.session.mousemoved(20, 10, 10, 0, false)
-        end },
-        wheel = { "picture", function() F.session.wheelmoved(0, 1) end },
-        touch_press = { "text", function()
+        end,
+        wheel = function() F.session.wheelmoved(0, 1) end,
+        touch_press = function()
           hh().touchpressed("one", 10, 10, 0, 0, 1)
-        end },
-        touch_move = { "picture", function()
+        end,
+        touch_move = function()
           hh().touchmoved("one", 20, 10, 10, 0, 1)
-        end },
-        touch_release = { "picture", function()
+        end,
+        touch_release = function()
           hh().touchreleased("one", 10, 10, 0, 0, 1)
-        end },
-        singleclick = { "picture",
-          function() hh().singleclick(10, 10) end },
+        end,
+        singleclick = function() hh().singleclick(10, 10) end,
       }
-      for name, e in pairs(EVENTS) do
+      for name, event in pairs(EVENTS) do
         for _, held in ipairs({ false, true }) do
           it(name .. (held and ", held" or ", at once"), function()
             finished()
-            if held then End.held(e[2]) else e[2]() end
+            if held then End.held(event) else event() end
             assert.same(1, calls)
             assert.is_false(K.cc.run_live == true)
-            assert.same(e[1], mode())
+            local expected = (name == "f12" and not held) and "picture" or "base"
+            assert.same(expected, mode())
           end)
         end
       end
@@ -706,7 +696,7 @@ describe("the screen modes' keys #canvas", function()
         assert.same("picture", mode())
         assert.same("press a, text a, release a", seen())
         K.keys("f12")
-        assert.same("text", mode())
+        assert.same("combined", mode())
       end)
 
     it("goes back at a pause, and the paused program is owed"
@@ -715,6 +705,7 @@ describe("the screen modes' keys #canvas", function()
         K.start()
         K.keys("lctrl", "pause")
         K.frame()
+        K.keys("f12")
         K.keys("f12")
         K.keys("f12")
         assert.same("picture", mode())
@@ -832,6 +823,7 @@ describe("the screen modes' keys #canvas", function()
         K.frame()
         K.keys("f12")
         K.keys("f12")
+        K.keys("f12")
         F.set_mouse_down(true)
         F.session.mousepressed(10, 10, 1, false, 1)
         assert.same("text", mode())
@@ -847,6 +839,7 @@ describe("the screen modes' keys #canvas", function()
     --- there is, and no key shows a console
     it("does nothing in playback", function()
       K.reset({ ["main.lua"] = DRAWS_ONCE })
+      K.cc.model.screen:set("picture")
       local Session = require("tests.helpers.input_session")
       K.cc.cfg.mode = "play"
       F.session = Session.new(K.cc)
@@ -887,13 +880,44 @@ describe("the screen modes' keys #canvas", function()
       end)
   end)
 
+  for _, from in ipairs({ "base", "picture", "combined", "text" }) do
+    it("restores " .. from .. " when the entry cannot compile", function()
+      K.reset({ ["main.lua"] = "function broken(" })
+      K.cc.model.screen:set(from)
+      K.cc:run_project(K.PROJECT)
+      assert.is_false(K.cc.run_live == true)
+      assert.is_nil(K.cc.model.screen.before_run)
+      assert.same(from, mode())
+    end)
+
+    it("keeps " .. from .. " across restart and replacement", function()
+      K.reset({ ["main.lua"] = "compy.screen.show('combined')\n"
+        .. "function love.update() end" })
+      K.cc.model.screen:set(from)
+      K.cc:run_project(K.PROJECT)
+      assert.same("combined", mode())
+      K.write_outside("main.lua", "compy.screen.show('picture')\n"
+        .. "function love.keypressed() run('next') end")
+      K.keys("lctrl", "r")
+      assert.same("picture", mode())
+      K.next_project("next", { ["main.lua"] = "compy.screen.show('text')\n"
+        .. "function love.update() end" })
+      K.keys("x")
+      assert.same("next", K.cc.model.projects.current.name)
+      assert.same("text", mode())
+      K.keys("lctrl", "q")
+      assert.same(from, mode())
+    end)
+  end
+
   describe("the status line", function()
     --- the maintainer's ruling of November 19, 2026: "show
     --- text/combined as `text>F12`/`comb>F12`"
     it("names text and combined with the key to the next mode",
       function()
         K.reset()
-        assert.is_true(has(status_texts(), "text>F12"))
+        assert.is_true(has(status_texts(), "base>F12"))
+        K.keys("f12")
         K.keys("f12")
         local texts = status_texts()
         assert.is_true(has(texts, "comb>F12"))
@@ -925,10 +949,11 @@ describe("the screen modes' keys #canvas", function()
           assert.equal(pos_start - fw, mode_end)
           return mode_end
         end
-        local short = packed("text>F12")
+        local short = packed("base>F12")
         K.type(string.rep("y", 40))
-        local long = packed("text>F12")
+        local long = packed("base>F12")
         assert.equal(short - fw, long, "one column left for 1:41")
+        K.keys("f12")
         K.keys("f12")
         packed("comb>F12")
         K.keys("f12")
@@ -968,7 +993,7 @@ describe("the screen modes' keys #canvas", function()
     it("shows on F12 into the full picture for two seconds", function()
       K.reset()
       K.keys("f12")
-      K.keys("f12")
+
       local words, alpha = picture_banner()
       assert.is_true(has(words, K.PROJECT))
       assert.is_true(has(words, "picture"))
@@ -986,14 +1011,16 @@ describe("the screen modes' keys #canvas", function()
       K.keys("f12")
       K.keys("f12")
       K.keys("f12")
+      K.keys("f12")
       assert.is_true(has((picture_banner()), "view>F12"))
       F.session.mousepressed(100, 100, 1)
       assert.equal("text", mode())
       assert.is_false(has(status_texts(), "view>F12"))
 
-      -- a draw-once program's picture shows no line
+      -- Restoring picture view shows no banner.
       K.reset({ ["main.lua"] = DRAWS_ONCE })
-      K.start()
+      K.cc.model.screen:set("picture")
+      K.cc:run_project(K.PROJECT)
       assert.same({ }, (picture_banner()))
     end)
 
@@ -1001,6 +1028,7 @@ describe("the screen modes' keys #canvas", function()
       K.reset({ ["main.lua"] = recorder(true) })
       K.start()
       assert.same({ }, (picture_banner()))
+      K.keys("f12")
       K.keys("f12")
       K.keys("f12")
       K.keys("f12")
@@ -1021,6 +1049,7 @@ describe("the screen modes' keys #canvas", function()
       K.keys("f12")
       K.keys("f12")
       K.keys("f12")
+      K.keys("f12")
       assert.equal("picture", mode())
       assert.is_false(K.cc.model.screen:banner_shown())
       assert.same({ }, (picture_banner()))
@@ -1031,13 +1060,14 @@ describe("the screen modes' keys #canvas", function()
       assert.equal("inspect", K.app_state())
       K.keys("f12")
       K.keys("f12")
+      K.keys("f12")
       assert.equal("picture", mode())
       assert.is_true(has((picture_banner()), "view>F12"))
     end)
   end)
 
   describe("the pause's hint", function()
-    local HINT = "F12 shows the picture"
+    local HINT = "F12 changes view"
 
     local function refusal_color()
       return K.cc.cfg.view.colors.terminal.refusal
@@ -1088,7 +1118,7 @@ describe("the screen modes' keys #canvas", function()
         K.frame()
         K.frame(100)
         assert.same("inspect", K.app_state())
-        local joined = K.console_text():gsub("\n", "")
+        local joined = K.console_text():gsub("\n", " ")
         assert.truthy(joined:find(long .. " (" .. HINT .. ")", 1, true),
           K.console_text())
         no_band()
@@ -1384,7 +1414,7 @@ compy.screen.showNotice('Read this first')
         K.screen()
         K.keys("f12")
         assert.is_false(K.cc.input:has_error())
-        assert.same("combined", mode())
+        assert.same("picture", mode())
 
         K.reset({ ["main.lua"] = recorder()
           .. 'compy.screen.showNotice("Run F12")\n' })
@@ -1393,7 +1423,7 @@ compy.screen.showNotice('Read this first')
         K.screen()
         K.keys("f12")
         assert.is_false(K.cc.input:has_error())
-        assert.same("combined", mode())
+        assert.same("base", mode())
         K.keys("lctrl", "q")
       end)
 

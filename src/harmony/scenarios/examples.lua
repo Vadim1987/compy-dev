@@ -12,10 +12,11 @@ local function examples()
     wait(.5)
     h.screenshot('sine')
     wait(.1)
-    -- a project with no update loop idles behind the console
-    -- until Ctrl+Q stops it
-    h.love_key('C-q')
+    local cc = require('harmony.probe').cc()
+    assert(cc.run_live and cc.model.screen:get() == 'picture')
+    h.love_key('space')
     wait(.3)
+    assert(not cc.run_live)
 
     hm_done()
   end)

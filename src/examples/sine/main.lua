@@ -28,3 +28,7 @@ for x = 0, xe do
 end
 
 gfx.points(points)
+
+function love.keypressed()
+  stop()
+end

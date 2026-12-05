@@ -2065,7 +2065,7 @@ describe("the status line's mode #console", function()
       assert.same({ console = true }, grounds)
       assert.is_nil(words.running)
       assert.is_nil(words.paused)
-      assert.is_not_nil(words["text>F12"], "the display mode")
+      assert.is_not_nil(words["base>F12"], "the display mode")
       starts_with("console")
     end)
 

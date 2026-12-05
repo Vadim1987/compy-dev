@@ -44,15 +44,8 @@ function CanvasView:draw_cues(terminal, window, top, above, below)
   end
 end
 
---- The screen by its mode (model/screenModel.lua):
---- - text: the console's output on its ground, no picture;
---- - combined: the program's picture on its ground, then the
----   output over it on a translucent ground of its own, its
----   text unshaded, with the two opacities of the theme's
----   `screen.combined` (decision 5 of November 17, 2026, open
----   to the maintainer's choice);
---- - picture: the picture on the ground the program chose, on
----   the whole screen, alone.
+--- Draw the program canvas in the three picture-bearing views. Text has
+--- its own ground in text mode and overlays the picture in base and combined.
 --- @param terminal table
 --- @param canvas love.Canvas --- the program's
 --- @param term_canvas love.Canvas
@@ -73,13 +66,14 @@ function CanvasView:draw(
   gfx.setBlendMode('alpha', 'alphamultiply') -- default
 
   if not test then
-    local pictured = mode == 'combined' or mode == 'picture'
+    local pictured = mode ~= 'text'
     if pictured and ViewUtils.conditional_draw('show_canvas') then
       --- the ground opaque, as a screen shows a translucent
       --- clear colour, so it counts once wherever it was set
       --- (round c4)
-      local ground = output and output:get_background()
-          or { 0, 0, 0, 1 }
+      local fallback = mode == 'base' and cfg.colors.terminal.bg
+      local ground = output and output:get_background(fallback)
+          or fallback or { 0, 0, 0, 1 }
       gfx.setColor(ground[1], ground[2], ground[3], 1)
       gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
       gfx.setColor(1, 1, 1, 1)
@@ -95,7 +89,9 @@ function CanvasView:draw(
       --- the text's own ground: whole in text, translucent over
       --- the picture
       local shade
-      if mode == 'combined' then
+      if mode == 'base' then
+        shade = 1
+      elseif mode == 'combined' then
         local c = cfg.colors.screen.combined
         shade = c.text
         gfx.setColor(Color.with_alpha(cfg.colors.terminal.bg,

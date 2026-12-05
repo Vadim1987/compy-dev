@@ -35,7 +35,7 @@ return {
       inserting = 'quit the IDE', replacing = 'quit the IDE' },
     console = { idle = 'quit the IDE', live = 'quit the IDE' },
   },
-  --- the screen's next mode: text, combined, the picture (the
+  --- the screen's next mode (the
   --- proposal "The Program's Canvas and the Viewing Modes",
   --- built as if accepted, November 17, 2026): the console's,
   --- idle, running or paused; nothing in the editor. Once a

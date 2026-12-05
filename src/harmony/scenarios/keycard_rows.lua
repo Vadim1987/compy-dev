@@ -440,13 +440,15 @@ local CONSOLE = {
   --- the screen's modes, round to text again
   ['F12'] = { 'screen', function(wait)
     local function mode() return P.cc().model.screen:get() end
-    D.eq(mode(), 'text', 'the text shows')
-    D.key(wait, 'f12')
-    D.eq(mode(), 'combined', 'F12, combined')
-    D.key(wait, 'f12')
-    D.eq(mode(), 'picture', 'F12 again, the picture')
-    D.key(wait, 'f12')
-    D.eq(mode(), 'text', 'F12 a third time, the text')
+    local before = mode()
+    local next_mode = { base = 'picture', picture = 'combined',
+      combined = 'text', text = 'base' }
+    for _ = 1, 4 do
+      local expected = next_mode[mode()]
+      D.key(wait, 'f12')
+      D.eq(mode(), expected, 'F12')
+    end
+    D.eq(mode(), before, 'F12 returns to the starting view')
   end },
   ['Ctrl+T'] = { 'to the editor', function(wait)
     D.key(wait, 'C-t')

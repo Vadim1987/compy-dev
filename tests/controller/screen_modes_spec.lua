@@ -1,13 +1,4 @@
--- The screen shows the console's text and the program's canvas
--- in one of three modes: text, combined (the text over the
--- picture) and the full picture (docs: the proposal "The
--- Program's Canvas and the Viewing Modes", built as if
--- accepted, the maintainer's ruling of November 17, 2026).
--- Which mode shows follows what happened last: a run starts in
--- text, its first drawing switches to the picture, a typed
--- line that draws switches to combined, a pause shows text and
--- continue() brings back the mode before it, and a stop or
--- reset() shows text.
+-- The view seams for text, picture, their overlays and debugger entry/exit.
 --
 -- Spec justification (dev testing policy): the mode is a seam
 -- every run, pause, stop and typed line goes through, and a
@@ -61,8 +52,8 @@ describe('the screen modes #canvas', function()
     F.reset()
   end)
 
-  it('shows text with nothing run', function()
-    assert.equal('text', mode())
+  it('starts a new screen model in base', function()
+    assert.equal('base', ScreenModel():get())
   end)
 
   it('starts a run in text', function()
@@ -72,13 +63,16 @@ describe('the screen modes #canvas', function()
   end)
 
   it('shows the picture once a running program draws', function()
-    F.run_project(draw)
+    F.run_project(function()
+        draw()
+        F.cc:get_project_env().love.update = function() end
+      end)
     assert.equal('picture', mode())
   end)
 
-  it('stays in text for a program that only prints', function()
+  it('returns to base after a program that only prints', function()
     F.run_project(function() print('x') end)
-    assert.equal('text', mode())
+    assert.equal('base', mode())
   end)
 
   it('shows the picture once a program draws in its update',
@@ -106,19 +100,21 @@ describe('the screen modes #canvas', function()
     F.cc:get_project_env().love.draw = nil
   end)
 
-  it('shows combined after a typed line that draws', function()
+  it('shows base after a typed line in text draws', function()
+    F.cc.model.screen:set('text')
     F.cc:get_project_env().mark = draw
     submit('mark()')
-    assert.equal('combined', mode())
+    assert.equal('base', mode())
   end)
 
   it('stays in text after a typed line that draws nothing',
     function()
+      F.cc.model.screen:set('text')
       submit('x = 1')
       assert.equal('text', mode())
     end)
 
-  it('shows text at a pause and the mode before it at continue()',
+  it('dims the picture at a pause and the mode before it at continue()',
     function()
       F.run_project(function()
         F.cc:get_project_env().love.draw = draw
@@ -128,7 +124,7 @@ describe('the screen modes #canvas', function()
       F.cc:suspend_run('paused')
       F.love_update(0.1)
       assert.equal('inspect', love.state.app_state)
-      assert.equal('text', mode())
+      assert.equal('combined', mode())
       F.cc:get_project_env().continue()
       assert.equal('running', love.state.app_state)
       assert.equal('picture', mode())
@@ -137,19 +133,19 @@ describe('the screen modes #canvas', function()
 
   --- c2's third finding: a pause shows the console, whatever the
   --- program draws while it waits (a serial handler, say)
-  it('keeps the console through a pause, and continue() shows the'
-    .. ' picture drawn in it', function()
+  it('keeps the saved view when the first drawing comes'
+    .. ' during the pause', function()
       F.run_project(function()
         F.cc:get_project_env().love.update = function() end
       end)
       F.cc:suspend_run('paused')
       F.love_update(0.1)
       assert.equal('inspect', love.state.app_state)
-      draw()
+      F.cc:use_canvas(draw)
       assert.equal('text', mode())
       F.cc:get_project_env().continue()
       F.cc:get_project_env().love.update = nil
-      assert.equal('picture', mode())
+      assert.equal('text', mode())
     end)
 
   --- c4's first finding: a program's handler that continue()
@@ -177,7 +173,7 @@ describe('the screen modes #canvas', function()
     ['Ctrl+Q'] = function() press({ 'lctrl', 'q' }) end,
     ['stop()'] = function() F.cc:get_project_env().stop() end,
   }) do
-    it('shows text after ' .. name .. ', the canvas kept', function()
+    it('restores base after ' .. name .. ', the canvas kept', function()
       F.run_project(function()
         draw()
         F.cc:get_project_env().love.update = function() end
@@ -186,46 +182,44 @@ describe('the screen modes #canvas', function()
       stop()
       F.cc:get_project_env().love.update = nil
       assert.equal('ready', love.state.app_state)
-      assert.equal('text', mode())
+      assert.equal('base', mode())
       assert.is_true(F.cc.model.output:is_drawn())
     end)
   end
 
-  it('shows text after an error in top-level code, the canvas kept',
+  it('restores base after an error in top-level code, the canvas kept',
     function()
       F.run_project(function()
         draw()
         error('boom')
       end)
-      assert.equal('text', mode())
+      assert.equal('base', mode())
       assert.is_true(F.cc.model.output:is_drawn())
     end)
 
-  it('shows text after reset(), the canvas cleared', function()
+  it('restores base after reset(), the canvas cleared', function()
     F.run_project(function()
       draw()
       F.cc:get_project_env().love.update = function() end
     end)
     F.cc:reset()
     F.cc:get_project_env().love.update = nil
-    assert.equal('text', mode())
+    assert.equal('base', mode())
     assert.is_false(F.cc.model.output:is_drawn())
   end)
 
-  --- decision 1 of November 17, 2026: a program that
-  --- ended by itself and drew leaves its picture on show; one that
-  --- drew nothing leaves the console
-  it('shows the picture after a drawing program\'s natural end',
+  it('restores base after a drawing program\'s natural end',
     function()
       F.run_project(draw)
       assert.is_false(F.cc.run_live)
-      assert.equal('picture', mode())
+      assert.equal('base', mode())
       assert.is_true(F.cc.model.output:is_drawn())
     end)
 
   --- round c5's second finding: Ctrl+Q acts where something of a
   --- program shows, its finished picture included
   it('leaves a finished program\'s picture with Ctrl+Q', function()
+    F.cc.model.screen:set('picture')
     F.run_project(draw)
     assert.equal('picture', mode())
     press({ 'lctrl', 'q' })
@@ -249,14 +243,14 @@ describe('the screen modes #canvas', function()
       F.love_update(.01)
       assert.is_false(F.cc.run_live)
       assert.equal('ready', love.state.app_state)
-      assert.equal('text', mode())
+      assert.equal('base', mode())
       assert.is_true(F.cc.model.output:is_drawn())
     end)
 
-  it('shows text after a printing program\'s natural end', function()
+  it('restores base after a printing program\'s natural end', function()
     F.run_project(function() print('x') end)
     assert.is_false(F.cc.run_live)
-    assert.equal('text', mode())
+    assert.equal('base', mode())
   end)
 
   it('switches to the picture once per run', function()
@@ -273,9 +267,51 @@ describe('the screen modes #canvas', function()
   it('switches a new run to the picture again', function()
     F.run_project(draw)
     F.cc.model.screen:set('text')
-    F.run_project(draw)
+    F.run_project(function()
+        draw()
+        F.cc:get_project_env().love.update = function() end
+      end)
     assert.equal('picture', mode())
   end)
+  for _, from in ipairs({ 'base', 'picture', 'combined', 'text' }) do
+    it('returns to ' .. from .. ' after an error or natural end', function()
+      F.cc.model.screen:set(from)
+      F.run_source("compy.screen.show('combined'); error('example')")
+      assert.equal(from, mode())
+      F.run_project(draw)
+      assert.equal(from, mode())
+    end)
+
+    it('resumes ' .. from .. ' after a drawing program pauses', function()
+      F.run_project(function()
+        F.cc.model.screen:choose(from)
+        draw()
+        F.cc:get_project_env().love.update = function() end
+      end)
+      F.cc:suspend_run()
+      F.love_update(.1)
+      assert.equal('combined', mode())
+      F.cc.model.screen:step()
+      F.cc:get_project_env().continue()
+      assert.equal(from, mode())
+    end)
+  end
+
+  it('pauses in text when only an offscreen target was drawn', function()
+    F.run_project(function()
+      local env = F.cc:get_project_env()
+      env.gfx.setCanvas({ { } })
+      draw()
+      env.gfx.setCanvas()
+      env.love.draw = function() end
+    end)
+    love.draw()
+    F.cc:suspend_run()
+    F.love_update(.1)
+    assert.equal('text', mode())
+    assert.is_false(F.cc.model.output:is_drawn())
+  end)
+
   describe('what each mode draws', function()
     local saved_draw
     local drawn
@@ -409,20 +445,20 @@ describe('the screen modes #canvas', function()
 
   --- the steps a key takes (F12, any key back): the model's
   describe('stepping through the modes', function()
-    it('goes text, combined, picture and round again', function()
+    it('goes from base through picture, combined and text and back', function()
       local S = F.cc.model.screen
       local seen = { }
       for _ = 1, 4 do
         S:step()
         seen[#seen + 1] = S:get()
       end
-      assert.same({ 'combined', 'picture', 'text', 'combined' }, seen)
+      assert.same({ 'picture', 'combined', 'text', 'base' }, seen)
     end)
 
     it('goes back to text from a picture F12 brought up, past'
       .. ' combined', function()
         local S = F.cc.model.screen
-        S:set('combined')
+        S:set('base')
         S:step()
         assert.equal('picture', S:get())
         S:back()
@@ -442,7 +478,7 @@ describe('the screen modes #canvas', function()
         assert.equal('picture', S:get())
         F.cc:suspend_run('paused')
         F.love_update(0.1)
-        draw()
+        F.cc:use_canvas(draw)
         F.cc:get_project_env().continue()
         F.cc:get_project_env().love.update = nil
         assert.equal('picture', S:get())
@@ -451,7 +487,10 @@ describe('the screen modes #canvas', function()
       end)
 
     it('goes back to text from a picture a run brought up', function()
-      F.run_project(draw)
+      F.run_project(function()
+        draw()
+        F.cc:get_project_env().love.update = function() end
+      end)
       F.cc.model.screen:back()
       assert.equal('text', mode())
     end)
@@ -459,7 +498,7 @@ describe('the screen modes #canvas', function()
     it('keeps the F12 picture banner for two seconds from first draw'
       .. ', and drops it on time or leave', function()
         local S = F.cc.model.screen
-        S:set('combined')
+        S:set('base')
         S:step()
         assert.is_true(S:banner_shown())
         S:pass_time(3)
@@ -470,7 +509,7 @@ describe('the screen modes #canvas', function()
         S:pass_time(0.5)
         assert.is_false(S:banner_shown())
 
-        S:set('combined')
+        S:set('base')
         S:step()
         assert.is_true(S:banner_shown())
         S:back()
@@ -480,7 +519,7 @@ describe('the screen modes #canvas', function()
     it('keeps the banner when picture is asked for while it'
       .. ' already shows', function()
         local S = F.cc.model.screen
-        S:set('combined')
+        S:set('base')
         S:step()
         assert.is_true(S:banner_shown())
         S:choose('picture')
@@ -521,13 +560,13 @@ describe('the screen modes #canvas', function()
 
   --- round j1: what before_exit drew at a natural end is the
   --- program's picture as any other
-  it('shows the picture a natural end\'s before_exit drew',
+  it('restores base after drawing in before_exit',
     function()
       F.run_project(function()
         F.compy().before_exit = draw
       end)
       assert.is_false(F.cc.run_live)
-      assert.equal('picture', mode())
+      assert.equal('base', mode())
     end)
 
   describe('compy.screen', function()
@@ -535,7 +574,7 @@ describe('the screen modes #canvas', function()
       return F.cc:get_project_env().compy.screen
     end
 
-    for _, m in ipairs({ 'text', 'combined', 'picture' }) do
+    for _, m in ipairs({ 'base', 'text', 'combined', 'picture' }) do
       it('show("' .. m .. '") shows it, and getMode() says so',
         function()
           screen().show(m)
@@ -564,7 +603,7 @@ describe('the screen modes #canvas', function()
           local ok, err = pcall(function() screen().show(bad) end)
           assert.is_false(ok)
           assert.matches('screen_modes_spec.lua:%d+: ', err)
-          assert.matches('"text", "combined" or "picture"', err)
+          assert.matches('"base", "picture", "combined" or "text"', err)
         end)
     end
 
@@ -585,6 +624,7 @@ describe('the screen modes #canvas', function()
         F.run_project(function()
           seen = mode()
           draw()
+          F.cc:get_project_env().love.update = function() end
         end)
         assert.equal('text', seen)
         assert.equal('picture', mode())
@@ -597,7 +637,7 @@ describe('the screen modes #canvas', function()
       end)
       F.cc:get_project_env().stop()
       F.cc:get_project_env().love.update = nil
-      assert.equal('text', mode())
+      assert.equal('base', mode())
     end)
 
     it('shows the mode from a typed line too', function()

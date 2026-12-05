@@ -1,16 +1,7 @@
 local P = require('harmony.probe')
 local D = require('harmony.drive')
 
---- The screen shows the console's text and a program's picture
---- in one of three modes (model/screenModel.lua): text,
---- combined (the text over the picture) and the full picture.
---- A run that draws shows its picture whole; a stop shows the
---- console, the picture kept; a typed line that draws shows
---- the text over the picture; a pause shows the console;
---- reset() clears the picture. Each mode is read from the
---- screen's pixels, and the combined mode's two looks are shot
---- for the maintainer to choose (decision 5 of November 17,
---- 2026).
+--- Screen-mode transitions checked against the running IDE and its pixels.
 
 local YELLOW = { 1, .8, .2 }
 
@@ -63,7 +54,9 @@ end
 
 scenario('picture-then-console', function(wait)
   wait(.1)
-  local before = project(wait, 'h-screen-a', DRAWS_LIVE)
+  project(wait, 'h-screen-a', DRAWS_LIVE)
+  D.enter(wait, 'compy.screen.show("text")')
+  local before = P.capture(wait)
   local ground = at_picture(before)
   D.enter(wait, 'run()')
   wait(.3)
@@ -93,28 +86,15 @@ end)
 scenario('f12-and-any-key', function(wait)
   wait(.1)
   project(wait, 'h-screen-e', DRAWS)
+  D.enter(wait, 'compy.screen.show("base")')
   D.enter(wait, 'run()')
   wait(.3)
-  D.eq(mode(), 'picture', 'a run that drew shows its picture')
-  assert(not P.shows(P.drawn(wait), 'view>F12'),
-    'a program\'s own picture shows no status line')
-  D.key(wait, 'a')
-  D.eq(mode(), 'text', 'a key goes back to the text')
-  D.eq(P.console_draft(), '', 'the key typed nothing')
-  D.eq(P.cc().input:get_status().mode, 'text',
-    'the status line names the text')
-  assert(P.shows(P.drawn(wait), 'text>F12'),
-    'the status line prints text>F12')
-  D.shot(wait, 'text-status')
+  D.eq(mode(), 'base', 'a finished run restores base')
+  assert(P.shows(P.drawn(wait), 'base>F12'), 'base status')
+  D.shot(wait, 'base-status')
+  assert(P.near(at_picture(P.capture(wait)), YELLOW), 'full color in base')
   D.key(wait, 'f12')
-  D.eq(mode(), 'combined', 'F12, combined')
-  D.eq(P.cc().input:get_status().mode, 'combined',
-    'the status line names combined')
-  assert(P.shows(P.drawn(wait), 'comb>F12'),
-    'the status line prints comb>F12')
-  D.shot(wait, 'combined-status')
-  D.key(wait, 'f12')
-  D.eq(mode(), 'picture', 'F12 again, the picture')
+  D.eq(mode(), 'picture', 'F12 enters picture')
   local banner = P.drawn(wait)
   assert(P.shows(banner, 'h-screen-e'),
     'the picture banner names the project')
@@ -126,6 +106,16 @@ scenario('f12-and-any-key', function(wait)
   local shown = P.capture(wait)
   assert(P.near(at_picture(shown), YELLOW), 'the kept picture '
     .. 'whole: ' .. P.show(at_picture(shown)))
+  D.key(wait, 'f12')
+  D.eq(mode(), 'combined', 'F12 dims the picture')
+  assert(P.shows(P.drawn(wait), 'comb>F12'), 'combined status')
+  D.shot(wait, 'combined-status')
+  D.key(wait, 'f12')
+  D.eq(mode(), 'text', 'F12 hides the picture')
+  assert(P.shows(P.drawn(wait), 'text>F12'), 'text status')
+  D.shot(wait, 'text-status')
+  D.key(wait, 'f12')
+  D.key(wait, 'f12')
   D.key(wait, 'b')
   D.eq(mode(), 'text', 'a key goes back to the text, past '
     .. 'combined')
@@ -136,7 +126,7 @@ scenario('f12-and-any-key', function(wait)
   D.enter(wait, 'love.graphics.setColor(1, .8, .2)')
   D.enter(wait, "love.graphics.rectangle('fill', 350, 565, 100, 35)")
   D.key(wait, 'f12')
-  D.eq(mode(), 'picture', 'F12 from combined into the picture')
+  D.eq(mode(), 'picture', 'F12 from base into the picture')
   assert(P.shows(P.drawn(wait), 'view>F12'),
     'view>F12 shows over the bottom row')
   local during = P.capture(wait)
@@ -170,6 +160,7 @@ scenario('f12-and-any-key', function(wait)
   D.key(wait, 'f12')
   D.key(wait, 'f12')
   D.key(wait, 'f12')
+  D.key(wait, 'f12')
   D.eq(mode(), 'picture', 'F12 returns to the live picture')
   assert(not P.shows(P.drawn(wait), 'view>F12'),
     'no banner on F12 while a program runs')
@@ -180,50 +171,27 @@ scenario('f12-and-any-key', function(wait)
   hm_done()
 end)
 
---- a program that drew and ended by itself is stopped, and leaves
---- its picture on show (decision 1 of November 17, 2026);
---- back() is what any key does once the key gate takes it
---- (stage 2)
-scenario('natural-end-shows-picture', function(wait)
-  wait(.1)
-  local before = project(wait, 'h-screen-d', DRAWS)
-  local ground = at_picture(before)
+--- A draw-once program returns to the view from which it ran.
+scenario('natural-end-restores-view', function(wait)
+  project(wait, 'h-screen-d', DRAWS)
+  D.enter(wait, 'compy.screen.show("text")')
+  local ground = at_picture(P.capture(wait))
   D.enter(wait, 'run()')
-  wait(.3)
-  assert(not P.cc().run_live, 'the program ended by itself')
-  assert(mode() == 'picture', 'its picture shows, the mode is '
-    .. mode())
-  local shown = P.capture(wait)
-  D.shot(wait, 'picture-after-natural-end')
-  assert(P.near(at_picture(shown), YELLOW), 'the picture whole: '
-    .. P.show(at_picture(shown)))
-  P.cc().model.screen:back()
-  wait(.1)
-  assert(mode() == 'text', 'back to the console, the mode is '
-    .. mode())
-  local console = P.capture(wait)
-  assert(P.near(at_picture(console), ground), 'the console on its '
-    .. 'ground: ' .. P.show(at_picture(console)))
+  wait(.2)
+  assert(not P.cc().run_live and mode() == 'text')
+  assert(P.near(at_picture(P.capture(wait)), ground))
+  D.key(wait, 'f12')
+  D.eq(mode(), 'base', 'the kept picture under the terminal')
+  assert(P.near(at_picture(P.capture(wait)), YELLOW))
+  D.shot(wait, 'base-after-natural-end')
   hm_done()
 end)
 
---- the console's output over a picture in the combined mode, in
---- both looks: the picture dimmed under whole text, and
---- half-transparent text over the whole picture
-local function both_looks(wait, tag)
-  local theme = P.cc().cfg.view.colors.screen.combined
-  local ground, text = theme.ground, theme.text
-  D.shot(wait, 'combined-dimmed-' .. tag)
-  theme.ground, theme.text = 0, .5
+scenario('base-from-a-typed-line', function(wait)
   wait(.1)
-  D.shot(wait, 'combined-half-text-' .. tag)
-  theme.ground, theme.text = ground, text
-  wait(.1)
-end
-
-scenario('combined-from-a-typed-line', function(wait)
-  wait(.1)
-  local before = project(wait, 'h-screen-b', 'print("x")\n')
+  project(wait, 'h-screen-b', 'print("x")\n')
+  D.enter(wait, 'compy.screen.show("text")')
+  local before = P.capture(wait)
   local ground = at_picture(before)
   for i = 1, 8 do
     D.enter(wait, string.format(
@@ -235,24 +203,27 @@ scenario('combined-from-a-typed-line', function(wait)
   D.enter(wait,
     "love.graphics.rectangle('fill', 300, 150, 300, 200)")
   wait(.1)
-  assert(mode() == 'combined', 'a typed line that drew shows the '
-    .. 'text over the picture, the mode is ' .. mode())
-  local img = P.capture(wait)
-  local c = at_picture(img)
+  D.eq(mode(), 'base', 'a drawing at the prompt selects base from text')
+  assert(P.near(at_picture(P.capture(wait)), YELLOW), 'full-color yellow')
+  D.shot(wait, 'base-plain')
+  D.key(wait, 'f12')
+  D.key(wait, 'f12')
+  local c = at_picture(P.capture(wait))
   assert(not P.near(c, ground) and not P.near(c, YELLOW),
-    'the picture under the output\'s translucent ground: '
-    .. P.show(c))
-  both_looks(wait, 'plain')
+    'the drawing is dimmed in combined')
+  D.shot(wait, 'combined-plain')
   --- a busy picture: circles in many colours
   D.enter(wait, 'for i = 0, 60 do '
     .. 'love.graphics.setColor(i % 3 / 2, i % 5 / 4, i % 7 / 6) '
     .. 'love.graphics.circle("fill", (i * 97) % 1000, '
     .. '(i * 53) % 560, 70) end')
   wait(.1)
-  both_looks(wait, 'busy')
+  D.shot(wait, 'combined-busy')
+  D.enter(wait, 'compy.screen.show("base")')
+  D.shot(wait, 'base-busy')
   D.enter(wait, 'reset()')
   wait(.2)
-  assert(mode() == 'text', 'reset() shows the console, the mode '
+  assert(mode() == 'base', 'reset() clears the canvas in base, the mode '
     .. 'is ' .. mode())
   assert(not P.cc().model.output:is_drawn(), 'reset() clears the '
     .. 'picture')
@@ -269,20 +240,19 @@ scenario('pause-shows-console', function(wait)
     .. 'picture, the mode is ' .. mode())
   wait(.5)
   D.in_state('inspect')
-  assert(mode() == 'text', 'a pause shows the console, the mode '
+  assert(mode() == 'combined', 'a pause dims the picture, the mode '
     .. 'is ' .. mode())
   local out = P.console_text()
-  assert(out:find('look here (F12 shows the picture)', 1, true),
+  assert(out:find('look here (F12 changes view)', 1, true),
     'the pause\'s text and picture hint in the output: ' .. out)
   D.eq(P.console_message(), nil, 'a pause leaves the band empty')
   local paused = P.capture(wait)
   D.shot(wait, 'paused')
-  assert(P.near(at_picture(paused), ground), 'the console on its '
-    .. 'ground while paused: ' .. P.show(at_picture(paused)))
-  D.key(wait, 'f12')
-  D.key(wait, 'f12')
-  D.eq(mode(), 'picture', 'F12 twice while paused: the paused '
-    .. 'frame')
+  local dimmed = at_picture(paused)
+  assert(not P.near(dimmed, ground) and not P.near(dimmed, YELLOW),
+    'the debugger dims the paused drawing')
+  for _ = 1, 3 do D.key(wait, 'f12') end
+  D.eq(mode(), 'picture', 'F12 reaches the paused frame')
   local frozen = P.capture(wait)
   D.shot(wait, 'paused-picture')
   assert(P.near(at_picture(frozen), YELLOW), 'the paused frame: '

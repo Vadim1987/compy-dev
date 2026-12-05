@@ -103,6 +103,7 @@ local function inspect()
     h.release_keys()
     D.key(wait, 'escape')
     D.enter(wait, string.format('project(%q)', PROJECT))
+    D.enter(wait, 'compy.screen.show("text")')
     P.put(PROJECT, 'main.lua', PAUSES)
     D.enter(wait, 'run_project()')
     for _ = 1, 50 do

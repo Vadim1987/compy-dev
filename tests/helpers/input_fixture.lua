@@ -97,8 +97,12 @@ local canvas_stub = setmetatable({ }, {
 local function enrich_gfx()
   local gfx = love.graphics
   gfx.newCanvas = function() return canvas_stub end
-  gfx.getCanvas = function() return nil end
-  gfx.setCanvas = function() end
+  -- LÖVE 11's getCanvas returns the active target of setCanvas.
+  local target
+  gfx.getCanvas = function() return target end
+  gfx.setCanvas = function(t)
+    target = t and (rawget(t, 1) or t)
+  end
   gfx.setFont   = function() end
   gfx.setColor  = function() end
   gfx.clear     = function() end
@@ -444,6 +448,7 @@ function F.reset()
   -- starts with no buffer behind its own.
   CC.editor:close()
   CC:stop_project_run()
+  CC.model.screen:set("base")
   -- The stop DESTROYS the widget, as a real stop does. A case
   -- that never runs a project still needs one to drive, so the
   -- fixture stands the next one up here — which is also what

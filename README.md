@@ -56,7 +56,7 @@ instead, and where the cursor is in the answer.
 | Exit application                                                  | <kbd>Ctrl</kbd>+<kbd>Esc</kbd>                |
 | Pause project                                                     | <kbd>Ctrl</kbd>+<kbd>Pause</kbd>              |
 | Toggle edit/run                                                   | <kbd>Ctrl</kbd>+<kbd>T</kbd>                  |
-| Show the screen's next mode: text, combined, picture (console)    | <kbd>F12</kbd>                                |
+| Show the screen's next mode: base, picture, combined, text (console)    | <kbd>F12</kbd>                                |
 | **Console output**                                                |                                               |
 | Scroll the output a row (the field keeps its text)                | <kbd>Ctrl</kbd>+<kbd>⇧</kbd>/<kbd>Ctrl</kbd>+<kbd>⇩</kbd> |
 | Scroll the output a page of 15 rows                               | <kbd>PageUp</kbd>/<kbd>PageDown</kbd>         |
@@ -216,50 +216,37 @@ returns.
 
 ### The screen
 
-What a program prints goes to the console's text, and what it
-draws goes to its picture, kept apart. The screen shows them in
-one of three ways:
+What you print goes to the console. What you draw goes onto a separate canvas.
+Press **F12** to cycle through four views.
 
-- **text**: the console's text, the status line and the field;
-- **combined**: the console's text over the picture, the way to
-  draw from the console;
-- **picture**: the picture alone, on the whole screen.
+| View | What you see |
+| --- | --- |
+| `base` (startup) | The console text over the full-color picture. |
+| `picture` | The picture alone. |
+| `combined` | The console text over the dimmed picture. |
+| `text` | The console text alone. |
 
-A run starts with the text. When the running program first
-draws, its picture shows; a line typed in the console that draws
-shows the text over the picture. A pause shows the text, and
-`continue()` brings back what showed before. A stop shows the
-text and keeps the picture until the next run or `reset()`.
+A run starts in text view. Its first drawing call shows the picture unless
+the program has already chosen a view. Drawing at the prompt in text view
+switches to base. A pause shows combined if the program has drawn and text otherwise. This
+also applies when an error in a handler pauses the program.
+`continue()` brings back the view from before the pause.
 
-- `compy.screen.show(mode)`
+When the run ends, the screen returns to the view you had before you ran
+the program. The picture stays on the canvas until the next run or
+`reset()`. To hold a finished picture on its own, keep a key handler in
+your program and call `stop()` when you want to leave.
 
-  Show `"text"`, `"combined"` or `"picture"`, from a program or
-  a line typed in the console. A program's choice holds against
-  its first drawing until the run ends; any other name stops the
-  program with an error on the line that called it.
+- `compy.screen.show(mode)` selects any of the four view names above, in a
+  program or at the prompt. An unknown name raises an error.
+- `compy.screen.getMode()` returns the current view name.
 
-- `compy.screen.getMode()`
-
-  The mode the screen shows: `"text"`, `"combined"` or
-  `"picture"`.
-
-<kbd>F12</kbd> shows the next mode, text, combined, picture and
-text again, whether a program runs, is paused or none is; the
-status line names the mode and the key, `text>F12` or
-`comb>F12`, except under the key card while <kbd>F1</kbd> is
-held. When <kbd>F12</kbd> brings the full picture up, the
-status line shows on the last row for two seconds over a dimmed
-band, reading `picture` and `view>F12`, then disappears, or
-leaves with the view on a key or mouse button; a picture a
-program brings up by itself shows none. In the editor
-<kbd>F12</kbd> does nothing, and its status line names no mode.
-A running program never gets <kbd>F12</kbd>.
-
-On the full picture, any key or mouse button goes back to the
-text, and types or clicks nothing. While a program that can still act runs, its keys and clicks
-are its own on the full picture too, and <kbd>F12</kbd> is the
-way back. A pause with a picture says so: `F12 shows the
-picture`.
+The console status line shows `base>F12`, `comb>F12` or `text>F12`.
+Pressing F12 to enter picture view while the console has the input shows
+`view>F12` for two seconds. Press an ordinary key or click to return
+to text. A running program keeps its keys and clicks in picture view.
+F12 changes the view while the console is idle, running or paused.
+It has no effect in the editor, in playback or while the key card is open.
 
 - `example_projects()`
 

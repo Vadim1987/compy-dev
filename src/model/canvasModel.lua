@@ -403,8 +403,8 @@ function CanvasModel:keep_background(r, g, b, a)
 end
 
 --- @return number[]
-function CanvasModel:get_background()
-  return self.background or { 0, 0, 0, 1 }
+function CanvasModel:get_background(fallback)
+  return self.background or fallback or { 0, 0, 0, 1 }
 end
 
 --- Clear the whole canvas, whatever graphics state a program

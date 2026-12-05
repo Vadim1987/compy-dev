@@ -129,6 +129,7 @@ local BROKEN = '[broken]'
 --- @type table<ScreenMode, string>
 local MODE_LABEL = {
   text = 'text>F12',
+  base = 'base>F12',
   combined = 'comb>F12',
   picture = 'view>F12',
 }

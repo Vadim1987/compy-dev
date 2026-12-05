@@ -329,10 +329,6 @@ local owed_releases = { }
 --- so ahead of it (k3, k4); the route asks it again before any
 --- chain. A paused
 --- program keeps its route for continue(), and is no end.
---- What shows when the end is made goes to the end itself
---- (end_naturally), which sets the screen: at once, or once the
---- frame's update returns, where the click timer's derived clicks
---- come (k5, k6).
 --- @param CC ConsoleController
 --- @return boolean found
 local function found_ended(CC)
@@ -342,13 +338,7 @@ local function found_ended(CC)
     return false
   end
   Controller.release_keyboard_route(CC)
-  local screen = CC.model and CC.model.screen
-  --- the screen as it is when the end is made: at once, as it
-  --- was found; deferred, as the event that found it left it (a
-  --- key that went back has made it text) (k6)
-  End.defer(function()
-    CC:end_naturally(false, screen and screen:get())
-  end)
+  End.defer(function() CC:end_naturally() end)
   return true
 end
 
@@ -1289,12 +1279,7 @@ Controller = {
 
     --- Every event's first step: a run that can act no more is
     --- found ended (found_ended) before anything takes the event
-    --- (k4). A picture on show stays on show through that end, as
-    --- a program that ended by itself leaves its picture, so that
-    --- a key or a click goes back and types or clicks nothing and
-    --- F12 steps from the picture; the end sets it (k5). A derived
-    --- click is the IDE's own timer: it may find the end, and goes
-    --- back from nothing.
+    --- (k4). The stop restores the pre-run view.
     local function enter()
       found_ended(CC)
     end
@@ -1550,7 +1535,7 @@ Controller = {
           and reservation ~= reserved_screen_mode then
         -- back from the full picture: the key is the IDE's for
         -- its whole press, and a reserved chord acts as well
-        -- (F12 is the cycle, whose next mode is text)
+        -- (F12 cycles the modes)
         screen:back()
         swallow_for = own_char(k)
         hold_press('key', k,

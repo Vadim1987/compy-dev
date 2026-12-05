@@ -316,7 +316,7 @@ describe("the console's channels #console", function()
   --- row of its own in the output, in the refusal color, and
   --- leaves the band untouched (ruling of November 21, 2026)
   describe("a pause's message", function()
-    local HINT = "F12 shows the picture"
+    local HINT = "F12 changes view"
     local DRAW = "love.graphics.rectangle('fill', 0, 0, 9, 9)\n"
 
     local function stub_rectangle()

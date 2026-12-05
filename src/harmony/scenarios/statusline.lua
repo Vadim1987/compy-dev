@@ -165,7 +165,7 @@ end
 --- word; the console's own names no file (the maintainer's
 --- ruling of November 18, 2026)
 --- the mode's labels, which no line under a key card shows
-local NO_LABEL = { 'text>F12', 'comb>F12' }
+local NO_LABEL = { 'base>F12', 'text>F12', 'comb>F12' }
 
 --- the screen's last pixel row takes `want` (under a status line
 --- on the last row, the line's ground; under a field, the
@@ -178,12 +178,13 @@ local function bottom_row(img, want, what)
 end
 
 local function ide_line(word)
-  if word == 'console' then return { PROJECT, word, 'text>F12' } end
+  if word == 'console' then return { PROJECT, word, 'base>F12' } end
   return { PROJECT, 'main.lua', word, 'text>F12' }
 end
 
 scenario('modes', function(wait)
   wait(.1)
+  D.enter(wait, 'compy.screen.show("base")')
   D.key(wait, 'C-l')
   D.enter(wait, string.format('project(%q)', PROJECT))
   D.key(wait, 'C-l')

@@ -1,39 +1,28 @@
 local class = require('util.class')
 
---- What the screen shows of the console's text and the
---- program's canvas, two records kept apart: one of three
---- modes (the proposal "The Program's Canvas and the Viewing
---- Modes", built as if accepted, the maintainer's ruling of
---- November 17, 2026).
----
---- - `text`: the console's output, the status line and the
----   field; no picture.
---- - `combined`: the output drawn over the picture, the mode
----   for drawing from the console.
---- - `picture`: the canvas on the whole screen, read-only.
----
---- Every change of mode goes through here, one call for each
---- thing that happens: a run starts, it draws, a typed line
---- draws, a pause and its continue(), the end of a run.
+--- A run and its debugger each borrow the console view until exit or continue.
 --- @class ScreenModel
 --- @field mode ScreenMode
+--- @field before_run ScreenMode?
+--- @field drew boolean --- this run drew on the program canvas
 --- @field paused ScreenMode? --- the mode a pause replaced
 --- @field switched boolean --- this run has shown its picture, or
 --- chosen its mode
 --- @field banner (number|'pending')? --- seconds left on the F12 banner
 ScreenModel = class.create(function()
   return {
-    mode = 'text',
+    mode = 'base',
+    drew = false,
     paused = nil,
     switched = false,
     banner = nil,
   }
 end)
 
---- @alias ScreenMode 'text'|'combined'|'picture'
+--- @alias ScreenMode 'base'|'picture'|'combined'|'text'
 
 --- The modes, in the order a key steps through them
-ScreenModel.MODES = { 'text', 'combined', 'picture' }
+ScreenModel.MODES = { 'base', 'picture', 'combined', 'text' }
 
 --- How long F12 into the full picture shows the status line
 ScreenModel.BANNER_SECONDS = 2
@@ -97,12 +86,7 @@ function ScreenModel:banner_shown()
   return self.mode == 'picture' and self.banner ~= nil
 end
 
---- From the full picture back to the console's text, whatever
---- showed before it: any key or button there (the ruling of
---- November 17, 2026, after the maintainer's "if any key gets
---- us back into console, this is good enough"); F12 reaches the
---- picture through combined, and the plain console is then one
---- key away
+--- An ordinary console key or button leaves the full picture for text.
 function ScreenModel:back()
   if self.mode ~= 'picture' then return end
   self:set('text')
@@ -119,37 +103,34 @@ end
 --- A run starts: its text shows, and its first drawing will
 --- bring up its picture
 function ScreenModel:run_starts()
+  self.before_run = self.mode
   self:set('text')
   self.paused = nil
   self.switched = false
+  self.drew = false
 end
 
 --- A running program drew: the first time in its run, its
 --- picture comes up ("When a program starts to draw, switching
 --- to the canvas, as it happens now, seems appropriate").
 function ScreenModel:program_drew()
+  self.drew = true
   if self.switched then return end
   self.switched = true
-  --- while paused the console stays, and continue() shows the
-  --- picture (round c2's third finding: a serial handler draws)
-  if self.paused then
-    self.paused = 'picture'
-    return
-  end
-  self:set('picture')
+  if not self.paused then self:set('picture') end
 end
 
 --- A typed line drew: the console's text over the picture, so
 --- that what was drawn is seen while typing goes on
 function ScreenModel:typed_drew()
-  if self.mode == 'text' then self:set('combined') end
+  if self.mode == 'text' then self:set('base') end
 end
 
 --- A pause shows the console; continue() brings back the mode
 --- it replaced
 function ScreenModel:pause()
   if self.paused == nil then self.paused = self.mode end
-  self:set('text')
+  self:set(self.drew and 'combined' or 'text')
 end
 
 function ScreenModel:resume()
@@ -158,18 +139,13 @@ function ScreenModel:resume()
   self.paused = nil
 end
 
---- A run ended by itself, its picture drawn: the picture stays
---- on show, and back() (any key) goes to the console (decision
---- 1 of November 17, 2026)
-function ScreenModel:ended_by_itself()
-  self:set('picture')
-  self.paused = nil
-end
-
---- A run ended, by a stop, an error in its first lines or
---- reset(): the console shows, and the picture is kept on the
---- canvas for a mode that shows it
+--- Restore the view from before the run, once across repeated teardown.
 function ScreenModel:ended()
-  self:set('text')
+  if self.before_run then
+    self:set(self.before_run)
+    self.banner = nil
+  end
+  self.before_run = nil
+  self.drew = false
   self.paused = nil
 end

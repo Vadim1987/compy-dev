@@ -36,10 +36,8 @@ local messages = {
   end,
   --- only a card that cannot hold scratchpad leaves none open
   no_project      = 'No project is open: the SD card cannot be used.',
-  --- a pause shows the console; a picture the program drew
-  --- waits behind it (decision 7 of November 17, 2026, after
-  --- the maintainer's "press F12 to see the drawing canvas")
-  picture_hint    = 'F12 shows the picture',
+  --- A drawing program can be inspected in any of the four views.
+  picture_hint    = 'F12 changes view',
   --- run() makes no project: project() does
   no_such_project = function(name)
     return string.format('There is no project %s: project(%q) creates it.',
@@ -815,7 +813,7 @@ function ConsoleController:_run_project(name, stopped, entry, launch_args)
             --- a program that can do nothing more has ended: its
             --- natural end is a stop (stage 4)
             if not self.main_ctrl.program_owns_input() then
-              self:end_naturally(true)
+              self:end_naturally()
               return
             end
           end
@@ -828,10 +826,13 @@ function ConsoleController:_run_project(name, stopped, entry, launch_args)
           end
         end
       end
-    elseif refused then
-      self.model.output:write_refusal(load_err)
     else
-      self.model.output:write_error(load_err)
+      self.model.screen:ended()
+      if refused then
+        self.model.output:write_refusal(load_err)
+      else
+        self.model.output:write_error(load_err)
+      end
     end
   end
 end
@@ -933,9 +934,9 @@ local compy_graphics = {
 --- @param cc ConsoleController
 --- @return table
 local function screen_api(cc)
-  local modes = '"text", "combined" or "picture"'
+  local modes = '"base", "picture", "combined" or "text"'
   return {
-    --- show(mode): one of the three; a wrong one stops the
+    --- show(mode): one of the four; a wrong one stops the
     --- program at the line that called it, as gotoxy does
     show = function(m)
       if not ScreenModel.is_mode(m) then
@@ -975,8 +976,8 @@ local function drawing_graphics(cc)
   for name, f in pairs(compy_graphics.shape2d) do
     if name:match('_fill$') or name:match('_stroke$') then
       shape2d[name] = function(...)
+        f(...)
         cc:drew()
-        return f(...)
       end
     else
       shape2d[name] = f
@@ -2000,8 +2001,8 @@ function ConsoleController.prepare_project_env(cc)
     'drawLayer', 'ellipse', 'line', 'points', 'polygon', 'print',
     'printf', 'rectangle' }) do
     program_gfx[name] = function(...)
+      love.graphics[name](...)
       cc:drew()
-      return love.graphics[name](...)
     end
   end
   project_env.gfx              = program_gfx
@@ -2509,7 +2510,6 @@ function ConsoleController:reset()
   self.model.output:erase()
   --- and the picture: the canvas is cleared as the output is
   self.model.output:clear_canvas()
-  self.model.screen:ended()
   local P = self.model.projects
   local name = P.current and P.current.name or ProjectService.DEFAULT
   print(messages.reset_done(name))
@@ -2580,7 +2580,7 @@ function ConsoleController:suspend()
   local says = msg ~= nil
       and string.gsub(tostring(msg), '\n$', '') or nil
   if says == '' then says = nil end
-  if self.model.output:is_drawn() then
+  if self.model.screen.drew then
     local hint = messages.picture_hint
     says = says and (says .. ' (' .. hint .. ')') or hint
   end
@@ -2950,42 +2950,18 @@ function ConsoleController:flush_program_state(call_exit)
   return to_end
 end
 
---- A stop is the flush, the program's exit hook called. A
---- paused run (Ctrl+Pause, an error in a handler) has not
---- reached here, nor has one that finished its first lines
---- with nothing live (the sine example): it is idle, not
---- stopped, and its picture and globals stay.
+--- Stopping a live program also calls its exit hook.
 function ConsoleController:_stop_project_run()
   return self:flush_program_state(true)
 end
 
---- A program's natural end: its code has ended and it can no
---- longer act (Controller.program_owns_input). It is the stop's
---- flush, before_exit and sounds playing out included (the
---- maintainer's ruling "The natural end is a stop; the build
---- waits for the canvas", built in stage 4 of the canvas plan).
---- At the end of its first lines a program that drew leaves its
---- picture on show until a key or a click (decision 1 of
---- November 17, 2026); one found ended as an event comes
---- leaves the console, which that event reaches, or the picture
---- when it is on show as the end is made (`shown`; stage 2's k5
---- and k6: the screen after the end is set here, by the end
---- itself, whether it is made at once or once the frame's update
---- returns, after the event that found it).
---- @param at_last_line boolean
---- @param shown ScreenMode? --- what shows as the end is made
-function ConsoleController:end_naturally(at_last_line, shown)
+--- End a run once it cannot act anymore.
+function ConsoleController:end_naturally()
   if not self.run_live then return end
   --- a pause, asked for or made, is no end (round c5)
   local st = love.state.app_state
   if st == 'snapshot' or st == 'inspect' then return end
   self:stop_project_run()
-  --- read after the stop: what before_exit drew is the picture
-  --- too (round j1)
-  local drawn = self.model.output:is_drawn()
-  if (at_last_line and drawn) or shown == 'picture' then
-    self.model.screen:ended_by_itself()
-  end
 end
 
 function ConsoleController:quit_project()
@@ -3593,14 +3569,11 @@ function ConsoleController:drew()
   local output, screen = self.model.output, self.model.screen
   --- the typed line's own code, not a program's handler it ran
   --- (an owed release at continue(): round c4)
-  if self.typing and End.user <= self.typing then
-    output.drawn = true
-    screen:typed_drew()
-    return
-  end
-  if output.drawn and screen.switched then return end
+  local typed = self.typing and End.user <= self.typing
+  if not typed and screen.drew then return end
+  if gfx.getCanvas() ~= output.canvas then return end
   output.drawn = true
-  screen:program_drew()
+  if typed then screen:typed_drew() else screen:program_drew() end
 end
 
 --- @return ViewData
