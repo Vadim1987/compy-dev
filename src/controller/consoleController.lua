@@ -1904,7 +1904,7 @@ local get_compy_namespace = function(terminal, with_input,
         end
         if cc then cc.camera_shortcut = key end
         error(End.ENDED, 0)
-      end)
+      end, cc and cc.run_live == true)
     end },
     graphics = cc and drawing_graphics(cc) or compy_graphics,
     screen = cc and screen_api(cc) or nil,
