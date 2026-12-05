@@ -17,6 +17,7 @@ local gfx = love.graphics
 --- @field background number[]? --- the program's chosen ground
 --- @field term_canvas love.Canvas
 --- @field rows integer --- the grid's rows while a field is drawn
+--- @field frame_cleared boolean? --- the canvas includes its frame clear
 --- @field cfg table
 --- @field name_source (fun(): table)? --- the environment runs' errors come from (write_error)
 --- @field write function
@@ -425,6 +426,7 @@ function CanvasModel:clear_canvas()
   end
   self.drawn = false
   self.background = nil
+  self.frame_cleared = false
 end
 
 function CanvasModel:draw_to()

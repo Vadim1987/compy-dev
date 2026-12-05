@@ -102,8 +102,8 @@ end
 
 --- A run starts: its text shows, and its first drawing will
 --- bring up its picture
-function ScreenModel:run_starts()
-  self.before_run = self.mode
+function ScreenModel:run_starts(playback)
+  self.before_run = playback and 'text' or self.mode
   self:set('text')
   self.paused = nil
   self.switched = false

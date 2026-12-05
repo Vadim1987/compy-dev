@@ -489,8 +489,10 @@ local function draw_program(CC)
     gfx.push('all')
     gfx.origin()
     --- the canvas holds premultiplied colour (round c3)
-    local r, g, b, a = unpack(CC.model.output:get_background(TRANSPARENT))
+    local output = CC.model.output
+    local r, g, b, a = unpack(output:get_background(TRANSPARENT))
     gfx.clear(r * a, g * a, b * a, a)
+    output.frame_cleared = true
     wrap(udr, CC)
   end)
   End.ide_pushes = End.ide_pushes - 1
@@ -1500,8 +1502,11 @@ Controller = {
       if not isr then
         owed[k] = RESERVED.keyreleased[combo_string(k)]
       end
-      --- a key's text follows its press: whatever this key types
-      --- is no longer the text of a key that went back
+      -- On Compy the character can discover the end before its key.
+      -- Give the matching press the same receiver as a key-first event.
+      if swallow_for and swallow_for == own_char(k) and not receivers.key[k] then
+        ended_picture = true
+      end
       swallow_for = nil
       -- Not a reservation: this fires on ANY key in playback
       -- while shutting down, not on one combo, so it cannot be
@@ -1613,7 +1618,11 @@ Controller = {
       Blink.restart()
       if not love.textinput then return end
       if CC:card_shows() then return end
-      if ended_picture or picture_only() then return end
+      if ended_picture then
+        swallow_for = t:lower()
+        return
+      end
+      if picture_only() then return end
       if swallow_for and t:lower() == swallow_for then return end
       if Key.chord_text(t) then
         if RESERVED.keypressed[combo_string(t)] then return end
@@ -1750,8 +1759,7 @@ Controller = {
     --- @param x number
     --- @param y number
     handlers.wheelmoved = function(x, y)
-      enter()
-      if CC:card_shows() or picture_only() then return end
+      if enter() or CC:card_shows() or picture_only() then return end
       if love.wheelmoved then
         return love.wheelmoved(x, y)
       end

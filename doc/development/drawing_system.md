@@ -84,17 +84,19 @@ What sets the mode:
 | `continue()` | The mode saved at the pause |
 | Any program exit, including natural end and failed launch | The mode before launch |
 | Ctrl+Q with nothing live, the full picture showing | `text` (`ScreenModel:back`, the way any key goes) |
-| `compy.screen.show(mode)`, from a program or a typed line | `mode`, which holds against the run's first drawing (`ScreenModel:choose`) |
+| A program calls `compy.screen.show(mode)` | The chosen view, including after its first drawing |
+| A typed line calls `compy.screen.show(mode)` | The chosen view |
 | F12 in the console (`ScreenModel:step`) | the next of `base`, `picture`, `combined`, `text` |
-| A key or a button on the full picture while no program can act (`ScreenModel:back`) | `text` |
+| A key or a button on an idle full picture (`ScreenModel:back`) | `text` |
 
 A drawing call is one of the program's `love.graphics` drawing
 functions (`arc`, `circle`, `draw`, `drawInstanced`, `drawLayer`,
 `ellipse`, `line`, `points`, `polygon`, `print`, `printf`,
 `rectangle`) or a fill or stroke of its `compy.graphics.shape2d`; each
 calls `ConsoleController:drew` after it succeeds. Only the program canvas
-counts. A handler that has yet to draw leaves the view alone. `clear` erases and draws nothing. Lua's
-`print` goes to the output alone.
+counts. A handler that has yet to draw leaves the view alone. `clear` erases
+and draws nothing. Lua's `print` goes to the output alone. A key that discovers
+the run has just ended is consumed and the pre-run view stays.
 
 ## The IDE's Draw
 

@@ -52,6 +52,33 @@ local function project(wait, name, text)
   return P.capture(wait)
 end
 
+scenario('translucent-ground', function(wait)
+  wait(.1)
+  local name = 'h-screen-alpha'
+  project(wait, name, '')
+  D.enter(wait, 'compy.screen.show("base")')
+  local backing = P.cc().cfg.view.colors.terminal.bg[1]
+  for _, animated in ipairs({ false, true }) do
+    for _, alpha in ipairs({ 0, 0.5, 1 }) do
+      local lua = 'gfx.setBackgroundColor(0, 0, 0, ' .. alpha .. ')\n'
+      if animated then lua = lua .. 'function love.draw()\n' end
+      lua = lua .. DRAWS
+      if animated then lua = lua .. 'end\n' end
+      P.put(name, 'main.lua', lua)
+      D.enter(wait, 'run()')
+      if animated then D.key(wait, 'C-q') end
+      D.eq(mode(), 'base', 'the pre-run view')
+      local color = P.colors(P.capture(wait), 100, 100, 100, 40)
+      local want = backing * (1 - alpha)
+      for i = 1, 3 do
+        assert(math.abs(color[i] - want) < 2 / 255,
+          'ground at alpha ' .. alpha .. ' in base: ' .. P.show(color))
+      end
+    end
+  end
+  hm_done()
+end)
+
 scenario('picture-then-console', function(wait)
   wait(.1)
   project(wait, 'h-screen-a', DRAWS_LIVE)

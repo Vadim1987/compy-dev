@@ -65,14 +65,21 @@ function CanvasView:draw(
   if not test then
     local pictured = mode ~= 'text'
     if pictured and ViewUtils.conditional_draw('show_canvas') then
-      --- the ground opaque, as a screen shows a translucent
-      --- clear colour, so it counts once wherever it was set
-      --- (round c4)
       local fallback = mode == 'base' and cfg.colors.terminal.bg
       local ground = output and output:get_background(fallback)
           or fallback or { 0, 0, 0, 1 }
-      gfx.setColor(ground[1], ground[2], ground[3], 1)
-      gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+      if fallback and ground[4] and ground[4] < 1 then
+        gfx.setColor(fallback)
+        gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+        -- A draw frame already carries its ground at this opacity.
+        if not (output and output.frame_cleared) then
+          gfx.setColor(ground)
+          gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+        end
+      else
+        gfx.setColor(ground[1], ground[2], ground[3], 1)
+        gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+      end
       gfx.setColor(1, 1, 1, 1)
       --- what was drawn on the canvas carries its alpha in its
       --- colour already (c1's fourth finding)

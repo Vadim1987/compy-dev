@@ -729,7 +729,7 @@ function ConsoleController:_run_project(name, stopped, entry, launch_args)
     -- error on a blank console, not under the old picture.
     -- Its text shows until it draws.
     self.model.output:clear_canvas()
-    self.model.screen:run_starts()
+    self.model.screen:run_starts(self.cfg.mode == 'play')
     --- the project to run is the open one by now: it is not
     --- looked for again
     local f, load_err, path, refused = P:run(nil, runner_env, entry)
@@ -2981,6 +2981,11 @@ function ConsoleController:end_naturally()
   local st = love.state.app_state
   if st == 'snapshot' or st == 'inspect' then return end
   self:stop_project_run()
+  -- Playback has no console view to return to. Keep a finished picture;
+  -- print-only programs and launch failures leave their output visible.
+  if self.cfg.mode == 'play' and self.model.output:is_drawn() then
+    self.model.screen:set('picture')
+  end
 end
 
 function ConsoleController:quit_project()

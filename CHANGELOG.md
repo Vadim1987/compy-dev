@@ -53,7 +53,8 @@ Project-author guide: `doc/input_api.md`.
 
 - **A program's picture is kept apart from the console's text.** A run
   starts in text view. Its first drawing shows the full picture unless
-  the program has already chosen a view. Drawing from the prompt in
+  the program has already chosen a view. In the Sine example, Escape
+  closes the picture. Drawing from the prompt in
   text view switches to base. Pausing shows the debugger over the dimmed
   picture if the program has drawn, and text otherwise. `continue()`
   restores the view from before the pause. Every exit restores the view

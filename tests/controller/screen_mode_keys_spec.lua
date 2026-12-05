@@ -376,6 +376,37 @@ describe("the screen modes' keys #canvas", function()
         assert.same("text", mode())
       end)
 
+    it("consumes the wheel event that finds an ended picture", function()
+      K.reset({ ["main.lua"] = GOES })
+      K.start()
+      F.session.mousepressed(10, 10, 1, false, 1)
+      F.session.mousereleased(10, 10, 1, false, 1)
+      local called = false
+      local output_wheel = K.cc.output_wheel
+      finally(function() K.cc.output_wheel = output_wheel end)
+      K.cc.output_wheel = function() called = true end
+      F.session.wheelmoved(0, 1)
+      assert.same("base", mode())
+      assert.is_false(called)
+    end)
+
+    it("keeps a text-first end key until release, including repeats",
+      function()
+        K.reset({ ["main.lua"] = GOES })
+        K.start()
+        F.session.mousepressed(10, 10, 1, false, 1)
+        F.session.mousereleased(10, 10, 1, false, 1)
+        F.session.type("a")
+        F.session.press("a")
+        F.session.type("a")
+        K.repeat_key("a")
+        F.session.release("a")
+        assert.same("base", mode())
+        assert.same("", K.console_draft())
+        K.type("b")
+        assert.same("b", K.console_draft())
+      end)
+
     --- k4's finding, as a class: every event finds a run that
     --- can act no more ended before anything takes it, a reserved
     --- chord included; and no chord changes what it does to a
@@ -871,6 +902,22 @@ describe("the screen modes' keys #canvas", function()
       K.keys("f12")
       assert.same("picture", mode())
     end)
+
+    for _, source in ipairs({ 'print("hello")', 'error("boom")', 'if' }) do
+      it("shows playback output from " .. source, function()
+        K.reset({ ["main.lua"] = source })
+        K.cc.cfg.mode = "play"
+        K.cc.model.screen = ConsoleModel(K.cc.cfg).screen
+        local Session = require("tests.helpers.input_session")
+        F.session = Session.new(K.cc)
+        finally(function()
+          K.cc.cfg.mode = "dev"
+          F.session = Session.new(K.cc)
+        end)
+        K.cc:run_project(K.PROJECT)
+        assert.same("text", mode())
+      end)
+    end
 
     --- k1's seventh finding: F12 in the frame between a pause's
     --- request and the pause leaves continue() its mode
