@@ -31,7 +31,7 @@ end
 --- @param text string
 local function open(wait, name, text)
   D.open(wait, PROJECT, name, { [name] = text })
-  D.eq(P.position(), 'end', 'a file opens at its end')
+  D.eq(P.position(), 1, 'a file opens on its first block')
   D.eq(P.state(), 'browsing', 'a file opens browsing')
 end
 
@@ -42,6 +42,7 @@ scenario('enter-insert', function(wait)
   local f = 'insert.lua'
   wait(.1)
   open(wait, f, ABC)
+  D.key(wait, 'end')
   D.type(wait, 'd = 4')
   D.eq(P.state(), 'inserting', 'typing starts an insertion')
   D.shot(wait, 'draft')
@@ -91,6 +92,7 @@ scenario('enter-browsing', function(wait)
   local f = 'empty.lua'
   wait(.1)
   open(wait, f, ABC)
+  D.key(wait, 'end')
   D.key(wait, 'return')
   holds(f, ABC .. '\n', 'Enter at the end adds an empty line')
   D.eq(P.position(), 'end', 'the position after the empty line')
@@ -119,8 +121,7 @@ scenario('enter-replace', function(wait)
   local f = 'replace.lua'
   wait(.1)
   open(wait, f, ABC)
-  -- end, c, b
-  D.press(wait, 'up', 2)
+  D.key(wait, 'down')
   D.key(wait, 'f2')
   D.eq(P.state(), 'replacing', 'F2 opens the block')
   D.eq(P.target(), 2, 'the replacement target')
@@ -162,6 +163,7 @@ scenario('retain', function(wait)
   local f = 'retain.lua'
   wait(.1)
   open(wait, f, ABC)
+  D.key(wait, 'end')
   D.type(wait, 'e = 5')
   D.key(wait, 'S-insert')
   D.shot(wait, 'kept')
@@ -214,8 +216,7 @@ scenario('cut', function(wait)
   local text = 'a = 1\n\nb = 2\nc = 3\n'
   wait(.1)
   open(wait, f, text)
-  -- end, c, b
-  D.press(wait, 'up', 2)
+  D.press(wait, 'down', 2)
   D.key(wait, 'C-delete')
   D.shot(wait, 'cut')
   holds(f, 'a = 1\n\nc = 3\n', 'Ctrl+Delete removes b')
@@ -272,7 +273,6 @@ scenario('move', function(wait)
   local f = 'move.lua'
   wait(.1)
   open(wait, f, ABC)
-  D.press(wait, 'up', 3)
   D.eq(P.position(), 1, 'on a')
   D.key(wait, 'A-down')
   D.shot(wait, 'moved-down')

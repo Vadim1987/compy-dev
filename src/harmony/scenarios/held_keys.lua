@@ -37,6 +37,7 @@ scenario('editor', function(wait)
   local f = 'held.lua'
   wait(.1)
   D.open(wait, PROJECT, f, { [f] = ABC })
+  D.key(wait, 'end')
   -- a held Enter submits the draft, and each repeat adds an
   -- empty line after it, as Luditor's
   D.type(wait, 'd = 4')

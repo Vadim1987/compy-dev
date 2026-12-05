@@ -11,6 +11,8 @@
 
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it = marks.spec_it
 
 local TYPES = { "lua", "txt", "md" }
@@ -251,7 +253,7 @@ describe("a run and a visit #editor #spec", function()
       assert.same("", K.draft())
       K.type("c = 2")
       K.keys("return")
-      assert.same("b = 1\nc = 2\n", K.file())
+      assert.same("c = 2\nb = 1\n", K.file())
     end)
 
     spec_it("IS1.6 Step back from a file with Escape: the files "
@@ -267,7 +269,7 @@ describe("a run and a visit #editor #spec", function()
         assert.is_nil(K.buffer())
         K.keys("lctrl", "t")
         assert.same("editor", K.app_state())
-        assert.same("end", K.position())
+        assert.same(1, K.position())
         K.keys("lctrl", "z")
         assert.same("", K.draft())
         assert.same("y = 2\n", K.file())
@@ -276,31 +278,31 @@ describe("a run and a visit #editor #spec", function()
 
   describe("edit() in the console starts the editor anew", function()
     for _, kind in ipairs(PROGRAM_KINDS) do
-      spec_it("IS1.1 Open a Lua file: after a run whose program "
+      spec_deviation("IS1.1 Open a Lua file: after a run whose program "
           .. kind .. ", edit() of the file the run came from "
-          .. "opens it alone, at its end, with no timeline",
-        function()
+          .. "opens it alone, at its first block, with no timeline",
+        OPEN_RULING, function()
           local program = PROGRAMS[kind]
           K.reset({ ["main.lua"] = program .. "x = 1\n" })
           K.open()
           K.browse_to(2)
           K.keys("lctrl", "delete")
           K.keys("escape")
-          K.browse_to(1)
+          K.keys("end")
           run_from_editor(kind)
           to_console(kind)
           K.open()
           assert.same("editor", K.app_state())
           assert.same({ "main.lua" }, stack())
-          assert.same("end", K.position())
+          assert.same(1, K.position())
           K.keys("lctrl", "z")
           assert.same("", K.draft())
           assert.same(program, K.file())
         end)
 
-      spec_it("IS1.1 Open a Lua file: after a run whose program "
+      spec_deviation("IS1.1 Open a Lua file: after a run whose program "
           .. kind .. ", edit() of another file opens it alone, "
-          .. "and Escape goes to the console", function()
+          .. "and Escape goes to the console", OPEN_RULING, function()
         K.reset({
           ["main.lua"] = PROGRAMS[kind] .. "x = 1\n",
           ["other.lua"] = "o = 1\n",
@@ -312,7 +314,7 @@ describe("a run and a visit #editor #spec", function()
         K.open("other.lua")
         assert.same("editor", K.app_state())
         assert.same({ "other.lua" }, stack())
-        assert.same("end", K.position())
+        assert.same(1, K.position())
         K.keys("escape")
         assert.are_not.same("editor", K.app_state())
         assert.is_nil(K.buffer())
@@ -329,7 +331,7 @@ describe("a run and a visit #editor #spec", function()
             ["notes.txt"] = table.concat(lines, "\n") .. "\n",
           })
           K.open("notes.txt")
-          K.browse_to(5)
+          K.browse_to(30)
           K.keys("lctrl", "delete")
           K.keys("escape")
           local off = view_offset()
@@ -338,10 +340,10 @@ describe("a run and a visit #editor #spec", function()
           K.keys("lctrl", "t")
           assert.same("editor", K.app_state())
           assert.same({ "notes.txt" }, stack())
-          assert.same(5, K.position())
+          assert.same(30, K.position())
           assert.same(off, view_offset())
           K.keys("lctrl", "z")
-          assert.same("line 5", K.draft())
+          assert.same("line 30", K.draft())
         end)
     end
   end)
@@ -355,7 +357,7 @@ describe("a run and a visit #editor #spec", function()
         .. "run rewrote comes back as storage holds it, with no "
         .. "timeline, and takes the next line", function()
       K.reset({ ["main.lua"] = REWRITES })
-      K.open()
+      K.open_at_end()
       K.type("y = 1")
       K.keys("return")
       assert.same(REWRITES .. "y = 1\n", K.file())
@@ -397,7 +399,7 @@ describe("a run and a visit #editor #spec", function()
           ["notes.txt"] = text,
         })
         K.open("notes.txt")
-        if from ~= "end" then K.browse_to(from) end
+        if from == "end" then K.keys("end") else K.browse_to(from) end
         K.keys("lctrl", "t")
         K.keys("lctrl", "t")
         assert.same(3, K.blocks())

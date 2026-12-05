@@ -3,6 +3,8 @@
 
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it, spec_gap = marks.spec_it, marks.spec_gap
 
 local function count(set)
@@ -25,19 +27,19 @@ describe("IS8 text files #editor #spec", function()
     })
   end)
 
-  spec_it("IS8.1 Open a text or Markdown file: at the end " ..
-      "position, a block per line", function()
+  spec_deviation("IS8.1 Open a text or Markdown file: at the first " ..
+      "line, a block per line", OPEN_RULING, function()
     K.open("a.txt")
-    assert.same("end", K.position())
+    assert.same(1, K.position())
     assert.same(2, K.blocks())
   end)
 
-  spec_it("IS8.1 Open a text or Markdown file: a Markdown " ..
-      "file opens at the end position, a block per line",
-      function()
+  spec_deviation("IS8.1 Open a text or Markdown file: a Markdown " ..
+      "file opens at its first line, a block per line",
+      OPEN_RULING, function()
     K.open("b.md")
     assert.same("browsing", K.state())
-    assert.same("end", K.position())
+    assert.same(1, K.position())
     assert.same(2, K.blocks())
   end)
 
@@ -125,7 +127,7 @@ describe("IS8 text files #editor #spec", function()
 
   spec_it("IS8.2 Submit text: a Markdown draft is accepted as "
       .. "written, each line a block", function()
-    K.open("b.md")
+    K.open_at_end("b.md")
     K.type_lines({
       "## Sub   title",
       "x=  = 1"

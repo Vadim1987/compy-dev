@@ -104,7 +104,7 @@ describe("mutation survivors, keys #editor", function()
         1
       }, { K.cursor() })
       assert.same(FILE, K.file())
-      assert.same("end", K.position())
+      assert.same(1, K.position())
     end)
   end)
 

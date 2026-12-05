@@ -333,7 +333,7 @@ describe("requirements, added #editor #spec", function()
         .. "keeps one line per block, each terminated",
         function()
       K.reset({ ["b.md"] = MD })
-      K.open("b.md")
+      K.open_at_end("b.md")
       K.type_lines({
         "- a",
         "",

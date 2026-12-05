@@ -55,7 +55,7 @@ describe("timeline safety #editor #spec", function()
         .. "changed while the editor was hidden comes back as "
         .. "storage holds it, its timeline afresh", function()
       K.reset({ ["main.lua"] = "x = 1\ny = 2\n" })
-      K.open()
+      K.open_at_end()
       K.type("z = 3")
       K.keys("return")
       local rewritten = "p = 1\nq = 2\nr = 3\n"
@@ -238,7 +238,7 @@ describe("timeline safety #editor #spec", function()
     spec_it("IS4.2 Append after the last block: a draft of "
         .. "several lines lands in such a file", function()
       K.reset({ ["main.lua"] = "x = 1\ngoto done\n::done::\n" })
-      K.open()
+      K.open_at_end()
       K.type_lines({ "if x then", "  y = 2", "end" })
       K.keys("return")
       assert.same("x = 1\ngoto done\n::done::\n"
@@ -265,7 +265,7 @@ describe("timeline safety #editor #spec", function()
         .. "alone is read as a block, and text goes after it",
       function()
         K.reset({ ["main.lua"] = "#!/usr/bin/lua\n" })
-        K.open()
+        K.open_at_end()
         assert.same(1, K.blocks())
         assert.falsy(K.buffer().invalid)
         K.type("x = 1")

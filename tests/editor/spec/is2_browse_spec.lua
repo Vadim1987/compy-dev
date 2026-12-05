@@ -233,7 +233,7 @@ describe("IS2 browsing #editor #spec", function()
         .. "to the file's first row leaves the status line "
         .. "as it was", function()
       K.reset({ ["first.lua"] = tall(22) .. "b = 2\n" })
-      K.open("first.lua")
+      K.open_at_end("first.lua")
       -- reached from below: the block's first rows are hidden
       K.browse_to(1)
       local status = K.status_text()

@@ -35,7 +35,7 @@ describe("held keys #editor #spec", function()
         .. "submits the draft, and each repeat adds an empty "
         .. "line, as Luditor's", function()
         K.reset({ ["notes.txt"] = "a\n" })
-        K.open("notes.txt")
+        K.open_at_end("notes.txt")
         K.type("b")
         held({ }, "return", 2)
         assert.same("a\nb\n\n\n", K.file("notes.txt"))
@@ -44,7 +44,7 @@ describe("held keys #editor #spec", function()
     spec_it("IS4.3 Submit an empty draft: a held Enter in an "
         .. "empty field adds an empty line per repeat", function()
       K.reset({ ["notes.txt"] = "a\n" })
-      K.open("notes.txt")
+      K.open_at_end("notes.txt")
       held({ }, "return", 2)
       assert.same("a\n\n\n\n", K.file("notes.txt"))
     end)
@@ -123,7 +123,7 @@ describe("held keys #editor #spec", function()
         .. "submits once: a repeat would add a copy each time",
       function()
         K.reset({ ["main.lua"] = "a = 1\n" })
-        K.open()
+        K.open_at_end()
         K.type("b = 2")
         held({ "lshift" }, "insert")
         assert.same("a = 1\nb = 2\n", K.file())
@@ -154,7 +154,7 @@ describe("held keys #editor #spec", function()
     spec_it("IS2.1 Browse blocks: a held Ctrl+Up browses a block "
         .. "per repeat", function()
       K.reset({ ["main.lua"] = "a = 1\nb = 2\nc = 3\nd = 4\n" })
-      K.open()
+      K.open_at_end()
       held({ "lctrl" }, "up", 3)
       assert.same(1, K.position())
     end)
@@ -199,22 +199,22 @@ describe("held keys #editor #spec", function()
   describe("a key held as the surface changes", function()
     -- the press went to the program, whose hook opened the
     -- file: its repeats are not the editor's
-    spec_it("IS1.1 Open a Lua file: a held Up that made a "
+    spec_it("IS1.1 Open a Lua file: a held Down that made a "
         .. "program open a file browses nothing there", function()
       K.reset({
         ["main.lua"] = "compy.input.hooks.keypressed = function(k)\n"
-            .. "  if k == 'up' then edit('notes.txt') end\nend\n",
+            .. "  if k == 'down' then edit('notes.txt') end\nend\n",
         ["notes.txt"] = "a\nb\nc\n",
       })
       K.open()
       K.keys("lctrl", "t")
-      K.hold("up")
+      K.hold("down")
       K.ed = K.cc.editor
       assert.same("notes.txt", K.file_name())
-      K.repeat_key("up")
-      K.repeat_key("up")
-      K.release("up")
-      assert.same("end", K.position())
+      K.repeat_key("down")
+      K.repeat_key("down")
+      K.release("down")
+      assert.same(1, K.position())
     end)
 
     -- the press went to the program, whose hook stopped it

@@ -20,7 +20,7 @@
   editor (<kbd>Ctrl</kbd>+<kbd>Q</kbd>) and open the file again
   with `edit()`.
 - `edit()` in the console starts the editor afresh: the files a
-  run came from close, and the file opens alone, at its end.
+  run came from close, and the file opens at its first block.
   <kbd>Ctrl</kbd>+<kbd>T</kbd> is the way back to them.
 - A change to a Lua file is saved only as valid Lua, and only if
   the file still loads after it; in a file that does not load,
@@ -138,8 +138,9 @@ created. Run the `edit()` command to do so.
 
 ![edit](./interface/open_edit.apng)
 
-When a file is opened, the editor is scrolled to the end by
-default, and entered input will be appended to the end.
+Opening a file highlights its first block and shows the top of the file.
+The input field is empty. To append a block, press <kbd>End</kbd> before
+typing. An empty file is ready for its first block.
 
 ![hello](./interface/hello.apng)
 

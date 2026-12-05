@@ -33,7 +33,7 @@ describe("empty lines in a draft #editor #spec", function()
       .. "draft's start and end land as one each", RULING,
     function()
       K.reset({ ["main.lua"] = "x = 1\n" })
-      K.open()
+      K.open_at_end()
       K.type_lines({ "", "", "a = 1", "", "" })
       K.keys("return")
       assert.same("x = 1\n\na = 1\n\n", K.file())

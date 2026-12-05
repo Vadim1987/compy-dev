@@ -9,17 +9,8 @@ local mock = require('tests.mock')
 local FS   = require('util.filesystem')
 
 describe('the editor across files #input', function()
-  --- these tests start at the first block (pre-IS1.1)
-  local open_as_before
-  setup(function()
-    F.setup()
-    open_as_before =
-        require('tests.helpers.open_at_first').install()
-  end)
-  teardown(function()
-    open_as_before()
-    F.teardown()
-  end)
+  setup(F.setup)
+  teardown(F.teardown)
 
   local cc, ed, files, writes
   local undo = {}

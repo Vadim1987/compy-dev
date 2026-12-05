@@ -124,10 +124,6 @@ function EditorController:open(name, content, save, key)
   self.model.buffers:push_front(b)
   self:_front(b)
   self.view:open(b)
-  --- a file opens ready to append, at its end position
-  --- (IS1.1)
-  b:set_selection(b:get_content_length() + 1)
-  self.view:get_current_buffer():follow_selection()
   self:update_status()
   self.input:update_view()
 end
@@ -171,8 +167,7 @@ function EditorController:pop_buffer()
   self:_front(b)
   local bv = self.view:get_current_buffer()
   --- the caller comes back as it was left: the buffer
-  --- keeps its position, and the view its rows (IS1.6) —
-  --- open() alone parks the view at the end
+  --- keeps its position, and the view its rows (IS1.6)
   local off = bv:get_offset()
   bv:open(b)
   bv:scroll_to(off)

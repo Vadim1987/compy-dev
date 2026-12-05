@@ -57,6 +57,7 @@ scenario('editor', function(wait)
   local f = 'card.lua'
   wait(.1)
   D.open(wait, PROJECT, f, { [f] = 'a = 1\nb = 2\n' })
+  D.key(wait, 'end')
   local function browsing()
     D.in_state('editor')
     D.eq(P.state(), 'browsing', 'browsing under the card')

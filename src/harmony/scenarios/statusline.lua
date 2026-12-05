@@ -226,7 +226,7 @@ scenario('modes', function(wait)
     --- the mark is never cut; with the right block packed to
     --- the edge, the names are whole
     bar(wait, 'editor-browsing-no-card', 'editor',
-      { '󱙃', PROJECT, 'notes.lua', 'browsing', 'L3/2' },
+      { '󱙃', PROJECT, 'notes.lua', 'browsing', 'L1/2' },
       { ':1' })
   end)
   D.with_card(wait, function()
@@ -234,9 +234,9 @@ scenario('modes', function(wait)
   end)
   D.type(wait, 'c = 3')
   bar(wait, 'editor-inserting', 'editor',
-    { 'inserting', 'L3/2', ':6' })
+    { 'inserting', 'L1/2', ':6' })
   D.key(wait, 'escape')
-  D.key(wait, 'C-up')
+  D.key(wait, 'C-down')
   D.key(wait, 'f2')
   bar(wait, 'editor-replacing', 'editor',
     { 'replacing', 'L2/2', ':6' })
@@ -245,7 +245,7 @@ scenario('modes', function(wait)
   D.enter(wait, 'edit("broken.lua")')
   D.in_state('editor')
   bar(wait, 'editor-broken', 'editor',
-    { 'broken.lua', '[broken]', 'browsing', 'L2/1' })
+    { 'broken.lua', '[broken]', 'browsing', 'L1/1' })
   D.leave(wait)
   --- the arrow toward the edit's target while no row of it is in
   --- view (the maintainer's ruling of November 18, 2026)
@@ -254,7 +254,7 @@ scenario('modes', function(wait)
   P.put(PROJECT, 'long.txt', table.concat(long, '\n') .. '\n')
   D.enter(wait, 'edit("long.txt")')
   D.in_state('editor')
-  for _ = 1, 30 do D.key(wait, 'C-up') end
+  for _ = 1, 30 do D.key(wait, 'C-down') end
   D.key(wait, 'f2')
   D.eq(P.state(), 'replacing', 'replacing')
   D.key(wait, 'C-pageup')

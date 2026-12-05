@@ -6,6 +6,8 @@
 
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it, spec_gap = marks.spec_it, marks.spec_gap
 
 local TXT = "one\ntwo\nthree\n"
@@ -35,15 +37,13 @@ describe("IS8 text files, added #editor #spec", function()
   after_each(K.cleanup)
 
   describe("IS8.1", function()
-    spec_it("IS8.1 Open a text or Markdown file: a Markdown "
-        .. "file opens browsing, at the end position", function(
-      
-    )
+    spec_deviation("IS8.1 Open a text or Markdown file: a Markdown "
+        .. "file opens browsing its first line", OPEN_RULING, function()
       open("b.md")
       assert.same("markdown", K.file_type())
       assert.same("browsing", K.state())
       assert.same("", K.draft())
-      assert.same("end", K.position())
+      assert.same(1, K.position())
       assert.same(2, K.blocks())
       assert.same(MD, K.file("b.md"))
     end)
@@ -60,6 +60,7 @@ describe("IS8 text files, added #editor #spec", function()
     spec_it("IS8.1 Open a text or Markdown file: Up and Down "
         .. "browse line by line", function()
       open("a.txt")
+      K.keys("end")
       K.keys("up")
       local last = K.position()
       K.keys("up")
@@ -237,6 +238,7 @@ describe("IS8 text files, added #editor #spec", function()
     spec_it("IS8.2 Submit text: an empty draft at the end " ..
         "appends an empty line", function()
       open("b.md")
+      K.keys("end")
       K.keys("return")
       assert.same(MD .. "\n", K.file("b.md"))
       assert.same("end", K.position())
@@ -311,6 +313,7 @@ describe("IS8 text files, added #editor #spec", function()
         "draft with no syntax check and no formatting",
         function()
       open("b.md")
+      K.keys("end")
       K.type("x=  = 1")
       K.keys("return")
       assert.same(MD .. "x=  = 1\n", K.file("b.md"))
@@ -321,6 +324,7 @@ describe("IS8 text files, added #editor #spec", function()
     spec_it("IS8.2 Submit text: in a Markdown file, each " ..
         "line of the draft becomes a block", function()
       open("b.md")
+      K.keys("end")
       K.type_lines({
         "- a",
         "- b"
@@ -352,7 +356,7 @@ describe("IS8 text files, added #editor #spec", function()
         1
       }, { K.cursor() })
       assert.same(TXT, K.file("a.txt"))
-      assert.same("end", K.position())
+      assert.same(1, K.position())
     end)
 
     spec_it("IS8.2 Submit text: Alt+Enter breaks a line in " ..
@@ -390,7 +394,7 @@ describe("IS8 text files, added #editor #spec", function()
       assert.same("editor", K.app_state())
       assert.same("plain", K.file_type())
       assert.same(2, K.blocks())
-      assert.same("end", K.position())
+      assert.same(1, K.position())
     end)
   end)
 end)

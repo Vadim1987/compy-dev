@@ -1,8 +1,8 @@
 local h = love.harmony.utils or error()
 
 --- The file editor's scenarios, with its keys (the key card,
---- model/editor/keyCard.lua): a file opens at its end; Up and
---- Down browse the blocks while the field is empty, Ctrl+Up
+--- model/editor/keyCard.lua): a file opens on its first block;
+--- Up and Down browse blocks while the field is empty, Ctrl+Up
 --- and Ctrl+Down always; typing starts a draft that Enter
 --- inserts before the browsed block; F2 loads the browsed
 --- block for replacement; Escape drops an edit, and while
@@ -125,6 +125,7 @@ local function editor()
     enter(wait, 'edit()')
     in_state('editor')
 
+    press(wait, 'end', 1)
     -- at the end of the file, a draft is added there, as
     -- the formatter lays it out
     h.love_text('for i=1,5 do print(i) end')
@@ -204,6 +205,7 @@ local function editor()
     chord(wait, h.shortcuts.toggle)
     in_state('editor')
 
+    press(wait, 'end', 1)
     press(wait, 'up', 7)
     shot(wait, 'sel-up')
     h.love_key('pageup')
@@ -264,6 +266,7 @@ local function editor()
     shot(wait, 'open')
 
     wait(.2)
+    press(wait, 'end', 1)
     -- from the end: the return, the table, the pause function
     press(wait, 'up', 5)
     shot(wait, 'sel-up')
@@ -377,6 +380,7 @@ local function editor()
     local original = saved('turtle', file)
     enter(wait, 'edit("' .. file .. '")')
     in_state('editor')
+    press(wait, 'end', 1)
     shot(wait, 'end')
 
     press(wait, 'pageup', 2)

@@ -4,6 +4,8 @@
 
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it, spec_gap = marks.spec_it, marks.spec_gap
 
 local tall = K.block
@@ -170,11 +172,11 @@ describe("FR3 structure and position #editor #spec", function()
       K.open()
     end)
 
-    spec_it("FR3.3 Open a file ready to append: typing right "
-        .. "after opening appends a block", function()
+    spec_deviation("FR3.3 Open a file ready to append: typing right "
+        .. "after opening inserts before the first block", OPEN_RULING, function()
       K.type("z = 3")
       K.keys("return")
-      assert.same("x = 1\ny = 2\nz = 3\n", K.file())
+      assert.same("z = 3\nx = 1\ny = 2\n", K.file())
     end)
   end)
 

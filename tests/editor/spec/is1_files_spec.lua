@@ -4,6 +4,8 @@
 
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it, spec_gap = marks.spec_it, marks.spec_gap
 
 local tall = K.block
@@ -32,10 +34,12 @@ describe("IS1 files #editor #spec", function()
       assert.same("", K.draft())
     end)
 
-    spec_it("IS1.1 Open a Lua file: the browsing position " ..
-        "starts at the end", function()
+    spec_deviation("IS1.1 Open a Lua file: the browsing position " ..
+        "starts at the first block", OPEN_RULING, function()
       K.open()
-      assert.same("end", K.position())
+      assert.same(1, K.position())
+      assert.same({ 1, 1 }, { K.cursor() })
+      assert.same({ 1 }, K.highlights().white)
     end)
 
     spec_it(
@@ -44,6 +48,9 @@ describe("IS1 files #editor #spec", function()
       K.open("empty.lua")
       assert.same(0, K.blocks())
       assert.same("end", K.position())
+      assert.same("browsing", K.state())
+      assert.same("", K.draft())
+      assert.is_nil(K.highlight())
     end)
 
     spec_it("IS1.1 Open a Lua file: a refused file leaves the "
@@ -139,7 +146,7 @@ describe("IS1 files #editor #spec", function()
         assert.same("broken.lua", K.file_name())
         assert.same("lua", K.file_type())
         assert.same("browsing", K.state())
-        assert.same("end", K.position())
+        assert.same(1, K.position())
         assert.same(5, K.blocks())
         assert.same({
           "x = 1",
@@ -153,6 +160,7 @@ describe("IS1 files #editor #spec", function()
       spec_it("IS1.2 Admit or refuse a file: an insertion " ..
           "elsewhere keeps the lines that do not parse as "
           .. "they are", function()
+        K.keys("end")
         K.type("z = 3")
         K.keys("return")
         assert.same(BROKEN .. "z = 3\n", K.file("broken.lua"))
@@ -498,6 +506,8 @@ describe("IS1 files #editor #spec", function()
       K.keys("lctrl", "j")
       assert.same("mod.lua", K.file_name())
       assert.same("browsing", K.state())
+      assert.same(1, K.position())
+      assert.same("", K.draft())
     end)
 
     spec_it("IS1.5 Follow a file reference: Ctrl+J follows "
@@ -824,26 +834,26 @@ describe("IS1 files #editor #spec", function()
 
     spec_it("IS1.6 Step back from a file with Escape: the " ..
         "caller's document view comes back too", function()
-      -- the reference stands far from the end, so the view
-      -- there is not the one a file opens with
+      -- Following a reference well below the first page scrolls the view.
       local t = { }
       for i = 1, 60 do
         t[i] = "v" .. i .. " = " .. i
       end
-      t[5] = "local m = require(\"mod\")"
+      t[40] = "local m = require(\"mod\")"
       K.reset({
         ["main.lua"] = table.concat(t, "\n") .. "\n",
         ["mod.lua"] = "y = 2\n"
       })
       K.open()
       local opened = K.view_rows()
-      K.browse_to(5)
+      assert.same("v1 = 1", opened[1])
+      K.browse_to(40)
       local rows = K.view_rows()
       assert.are_not.same(opened, rows)
       K.keys("lctrl", "j")
       K.keys("escape")
       assert.same("main.lua", K.file_name())
-      assert.same(5, K.position())
+      assert.same(40, K.position())
       assert.same(rows, K.view_rows())
     end)
 

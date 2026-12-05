@@ -29,7 +29,7 @@ end
 local OPENS_ON_F3 = [[
 compy.input.hooks.keypressed = function(k)
   if k == 'f3' then edit('notes.txt') end
-  if k == 'up' then saw_up = true end
+  if k == 'down' then saw_down = true end
   return true
 end
 compy.input.hooks.textinput = function(t)
@@ -124,10 +124,10 @@ describe("round four #editor #spec", function()
       assert.same("editor", K.app_state())
       assert.same("notes.txt", K.file_name())
       assert.is_false(K.cc.run_live)
-      assert.same("end", K.position())
-      K.keys("up")
+      assert.same(1, K.position())
+      K.keys("down")
       assert.same(2, K.position())
-      assert.is_nil(program_global("saw_up"))
+      assert.is_nil(program_global("saw_down"))
       K.type("new")
       assert.same("new", K.draft())
       assert.is_nil(program_global("got"))
@@ -178,7 +178,7 @@ describe("round four #editor #spec", function()
           .. run .. " is gone when Ctrl+T brings its file back",
         function()
           K.reset({ ["main.lua"] = "x = 1\n" })
-          K.open()
+          K.open_at_end()
           K.keys("f2")
           assert.truthy(K.message())
           K.keys(unpack(keys))
@@ -245,7 +245,7 @@ describe("round four #editor #spec", function()
             .. " file, text with " .. label .. " line "
             .. "breaks carries no CR into a line", function()
           K.reset({ ["main.lua"] = "", [name] = "existing\r\n" })
-          K.open(name)
+          K.open_at_end(name)
           F.session.type("first" .. sep .. "second")
           K.frame()
           assert.same("first\nsecond", K.draft())
@@ -289,7 +289,7 @@ describe("round four #editor #spec", function()
       spec_it("IS6.6 Undo and redo: " .. label .. " in an empty "
           .. "field keeps what can be redone", function()
         K.reset({ ["main.lua"] = "x = 1\ny = 2\n" })
-        K.open()
+        K.open_at_end()
         K.type("z = 3")
         K.keys("return")
         K.keys("lctrl", "z")

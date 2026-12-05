@@ -19,7 +19,6 @@ local function new(cfg)
     wrap_w = cfg.drawableChars,
 
     content = nil,
-    more = { up = false, down = false },
 
     buffer = nil
   }
@@ -33,17 +32,10 @@ end
 --- @field LINES integer
 --- @field SCROLL_BY integer
 --- @field wrap_w integer
---- @field more More
 ---
 --- @field open function
 --- @field refresh function
 BufferView = class.create(new)
-
---- @private
---- @param r Range
-function BufferView:_update_visible(r)
-  self.content:set_range(r)
-end
 
 --- @param buffer BufferModel
 function BufferView:open(buffer)
@@ -60,13 +52,7 @@ function BufferView:open(buffer)
     buffer:get_content(),
     buffer:get_highlight())
 
-  local off = self.content.offset
-  if off > 0 then
-    self.more.up = true
-  end
-
-  local ir = self:_get_end_range()
-  self:_update_visible(ir)
+  self:_show_from(1)
 end
 
 --- @return integer

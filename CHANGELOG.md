@@ -88,8 +88,9 @@ Project-author guide: `doc/input_api.md`.
   with a line over 64 characters included; Enter refuses a Lua block that still breaks
   a rule, with a notice that says which. The status line names the state, and holding
   F1 shows the keys it admits. `doc/EDITOR.md` has the key table.
-- **A file opens at its end, ready to append.** An empty or new file starts with no
-  line at all, and a new file is created by the first text you submit.
+- **A file opens at its first block.** Press End with the field empty to append.
+  An empty or new file is ready for its first block, and a new file is created
+  when you first submit text.
 - **Escape steps back.** It dismisses a notice, drops the text in the field or the
   replacement, and with an empty field steps back from the file: to the file you came
   from with Ctrl+J, at the place you left it, or to the console.

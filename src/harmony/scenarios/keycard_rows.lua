@@ -47,7 +47,7 @@ local function fresh(wait, state)
   if love.state.app_state == 'editor' then D.leave(wait) end
   D.open(wait, PROJECT, FILE, { [FILE] = TEXT,
     ['other.lua'] = OTHER, ['main.lua'] = IDLES })
-  D.press(wait, 'up', 3)
+  D.key(wait, 'down')
   if state == 'inserting' then D.type(wait, 'q = 9') end
   if state == 'replacing' then D.key(wait, 'f2') end
   D.eq(P.state(), state, 'the state to try')

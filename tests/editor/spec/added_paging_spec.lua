@@ -79,7 +79,7 @@ describe("paging, formatting, removed keys #editor #spec",
       spec_it("IS2.1 Browse blocks: after PgUp, PgDn brings the "
           .. "block just below the view to its top", function()
         K.reset({ ["notes.txt"] = lines_file(60) })
-        K.open("notes.txt")
+        K.open_at_end("notes.txt")
         K.keys("pageup")
         local p = K.position()
         assert.same(p, select(2, shown()))

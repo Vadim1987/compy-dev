@@ -7,6 +7,8 @@
 
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it, spec_gap = marks.spec_it, marks.spec_gap
 
 local FILE = "x = 1\ny = 2\nz = 3\n"
@@ -45,32 +47,36 @@ describe("CUJ journeys, added #editor #spec", function()
     assert.same("ready", refused)
     assert.same("editor", K.app_state())
     assert.same("main.lua", K.file_name())
-    assert.same("end", K.position())
+    assert.same(1, K.position())
     assert.same("s = '\255'\n", K.file("bad8.lua"))
   end)
 
-  spec_it("CUJ1 Begin Working on a File: a file with an " ..
-      "oversized block opens ready to append", function()
-    open_file({ ["main.lua"] = K.block(16) .. "y = 2\n" })
+  spec_deviation("CUJ1 Begin Working on a File: a file with an " ..
+      "oversized first block shows its first row", OPEN_RULING, function()
+    open_file({ ["main.lua"] = K.block(45) .. "y = 2\n" })
     local opened = {
       K.state(),
       K.position(),
       K.blocks()
     }
+    local total, shown = K.rows_shown(1)
+    assert.is_true(shown > 0 and shown < total)
+    assert.same("function f()", K.view_rows()[1])
     K.type("z = 3")
     K.keys("return")
     assert.same({
       "browsing",
-      "end",
+      1,
       2
     }, opened)
-    assert.same(K.block(16) .. "y = 2\nz = 3\n", K.file())
+    assert.same("z = 3\n" .. K.block(45) .. "y = 2\n", K.file())
   end)
 
   spec_it("CUJ1 Begin Working on a File: a failed write " ..
       "keeps the draft, and the next submission lands",
       function()
     open_file()
+    K.keys("end")
     K.type("w = 4")
     K.fail_writes("the card is full")
     K.keys("return")
@@ -109,6 +115,7 @@ describe("CUJ journeys, added #editor #spec", function()
   spec_it("CUJ2 Add Text Where It Belongs: a draft " ..
       "incomplete at its end continues on new lines", function()
     open_file()
+    K.keys("end")
     K.type("if x then")
     K.keys("return")
     local continued = {
@@ -195,6 +202,7 @@ describe("CUJ journeys, added #editor #spec", function()
     
   )
     open_file()
+    K.keys("end")
     K.type("a = = 1")
     K.keys("lctrl", "up")
     K.keys("lctrl", "up")
@@ -304,6 +312,7 @@ describe("CUJ journeys, added #editor #spec", function()
   spec_it("CUJ7 Relocate, Reorder, or Remove a Block: a " ..
       "block is reordered during an insertion", function()
     open_file()
+    K.keys("end")
     K.type("a = 1")
     K.keys("lctrl", "up")
     K.keys("lctrl", "up")

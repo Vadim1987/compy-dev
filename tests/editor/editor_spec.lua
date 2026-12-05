@@ -10,12 +10,7 @@ local textfile = require("util.textfile")
 local mock, TU
 
 describe('Editor #editor', function()
-  --- these tests start at the first block (pre-IS1.1)
-  local open_as_before
-  teardown(function() open_as_before() end)
   setup(function()
-    open_as_before =
-        require('tests.helpers.open_at_first').install()
     mock = require("tests.mock")
     TU = require('tests.testutil')
 
@@ -376,7 +371,6 @@ describe('Editor #editor', function()
           TU.get_save_function('x = 1\n'))
 
         --- and back: the stored line is visible again
-        --- (open() alone parks the view at the end)
         controller:close_buffer()
         assert.same(line0, controller:get_active_buffer()
           :get_active_line())

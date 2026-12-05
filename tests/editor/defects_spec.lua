@@ -33,7 +33,7 @@ describe("editor defects #editor", function()
   it("text after a final return is refused, the draft kept",
       function()
     K.reset({ ["main.lua"] = "x = 1\nreturn x\n" })
-    K.open()
+    K.open_at_end()
     K.type("y = 2")
     K.keys("return")
     assert.same("x = 1\nreturn x\n", K.file())
@@ -225,7 +225,7 @@ describe("editor defects #editor", function()
   it("a refused landing leaves nothing for Ctrl+Z to take back",
       function()
     K.reset({ ["main.lua"] = "x = 1\nreturn x\n" })
-    K.open()
+    K.open_at_end()
     K.type("y = 2")
     K.keys("return")
     -- one Escape: the notice goes and the edit with it
@@ -239,7 +239,7 @@ describe("editor defects #editor", function()
 
   it("a merge Lua cannot parse is named as a merge", function()
     K.reset({ ["main.lua"] = "f = print\n" })
-    K.open()
+    K.open_at_end()
     K.type("(print)(1)")
     K.keys("return")
     assert.same("f = print\n", K.file())
@@ -272,7 +272,7 @@ describe("editor defects #editor", function()
       it("`" .. own .. "` through an insertion, a replacement, "
           .. "a cut and an undo", function()
         K.reset({ ["main.lua"] = own .. "\nq = 1\nr = 2\n" })
-        K.open()
+        K.open_at_end()
         K.type("y = 2")
         K.keys("return")
         assert.same(own .. "\nq = 1\nr = 2\ny = 2\n", K.file())
@@ -341,9 +341,9 @@ describe("editor defects #editor", function()
       K.keys("escape")
       assert.same("a\nb\n", K.file("notes.txt"))
       -- Enter on an empty field adds an empty line where it
-      -- stands, the file's end on opening
+      -- stands, before the first line on opening
       K.keys("return")
-      assert.same("a\nb\n\n", K.file("notes.txt"))
+      assert.same("\na\nb\n", K.file("notes.txt"))
       assert.same("x = 1\ny = 2\n", K.file("main.lua"))
     end)
   end

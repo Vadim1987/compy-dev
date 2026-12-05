@@ -99,7 +99,7 @@ describe("ported pre-spec cases #editor #spec", function()
         .. "taller than the view, reached from the end, ends "
         .. "at the bottom", function()
       K.reset({ ["main.lua"] = "a = 1\n" .. K.block(32) })
-      K.open()
+      K.open_at_end()
       assert.same("end", K.position())
       K.keys("lctrl", "up")
       local rows = K.view_rows()

@@ -321,6 +321,12 @@ function K.open(name)
   K.ed = K.cc.editor
 end
 
+--- Set up an append or a key pressed at the end of a file.
+function K.open_at_end(name)
+  K.open(name)
+  K.keys("end")
+end
+
 --- Run the project as the user does from the console: type
 --- run() and press Enter (Ctrl+R restarts only a live program)
 function K.start()

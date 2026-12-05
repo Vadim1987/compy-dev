@@ -69,6 +69,7 @@ scenario('cue', function(wait)
   wait(.1)
   D.open(wait, PROJECT, 'cue.lua',
     { ['cue.lua'] = table.concat(lines, '\n') .. '\n' })
+  D.key(wait, 'end')
   -- onto the tall block from below, then on up by rows until
   -- it goes on beyond both edges
   D.press(wait, 'up', 2)
@@ -110,7 +111,7 @@ scenario('wrap-mark', function(wait)
     table.concat({ dots, 'one', dots, dots, 'end', low }, '\n')
     .. '\n' })
   -- line 4 the target, line 3 browsed, line 1 plain
-  D.press(wait, 'up', 3)
+  D.press(wait, 'down', 3)
   D.key(wait, 'f2')
   D.key(wait, 'C-up')
   D.eq(P.target(), 4, 'the target')

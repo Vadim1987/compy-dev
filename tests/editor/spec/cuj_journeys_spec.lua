@@ -7,6 +7,8 @@
 local K = require("tests.helpers.editor_keys")
 local marks = require("tests.helpers.spec_marks")
 local spec_gap = marks.spec_gap
+local spec_deviation = marks.spec_deviation
+local OPEN_RULING = "rulings.md: Opening a file highlights its first block"
 local spec_it = marks.spec_it
 
 local FILE = "x = 1\ny = 2\nz = 3\n"
@@ -39,11 +41,11 @@ describe("CUJ journeys #editor #spec", function()
     ["mod.lua"] = "y = 2\n"
   }
 
-  spec_it("CUJ1 Begin Working on a File: a fresh open is " ..
-      "browsing at the end with an empty field", function()
+  spec_deviation("CUJ1 Begin Working on a File: a fresh open is " ..
+      "browsing at the first block with an empty field", OPEN_RULING, function()
     open_file(REFS)
     assert.same("browsing", K.state())
-    assert.same("end", K.position())
+    assert.same(1, K.position())
     assert.same("", K.draft())
   end)
 

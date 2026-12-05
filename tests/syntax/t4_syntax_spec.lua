@@ -117,7 +117,7 @@ describe("a fourth syntax, through keys #syntax #editor", function()
   it("opens as the syntax's blocks", function()
     assert.same("a.t4", K.file_name())
     assert.same(2, K.blocks())
-    assert.same("end", K.position())
+    assert.same(1, K.position())
   end)
 
   it("loads a block with F2 as the syntax formats it, and "

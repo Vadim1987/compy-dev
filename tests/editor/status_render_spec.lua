@@ -489,9 +489,9 @@ describe("status line, notice and key card drawn #editor",
         .. "Lua file with blank lines, and uses the indicator "
         .. "color at the end position", function()
       K.reset({ ["main.lua"] = SPACED_LUA })
-      K.open()
+      K.open_at_end()
       local c = ed_colors()
-      -- opens at end position: 8 lines, so L9/8 in indicator color
+      -- 8 lines, so the end position is L9/8 in indicator color
       local at_end = status_items(K.screen())
       assert.is_not_nil(at_end["L9/8"])
       assert.is_true(same_colour(c.indicator, at_end["L9/8"].colour))
@@ -593,7 +593,7 @@ describe("status line, notice and key card drawn #editor",
     it("uses the same L<line>/<total> form in a text file",
         function()
       K.reset({ ["notes.txt"] = "one\ntwo\nthree\n" })
-      K.open("notes.txt")
+      K.open_at_end("notes.txt")
       local c = ed_colors()
       local at_end = status_items(K.screen())
       assert.is_not_nil(at_end["L4/3"])
@@ -630,7 +630,7 @@ describe("status line, notice and key card drawn #editor",
         .. "refusals while keeping the cursor draft-relative",
         function()
       K.reset({ ["main.lua"] = "a = 1\n\nb = 2\nc = 3\n" })
-      K.open()
+      K.open_at_end()
       -- end position is line 5: draft row 2 is file line 6
       K.type_lines({ "x = 1", "y = = 2" })
       K.keys("return")
