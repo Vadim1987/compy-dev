@@ -1500,11 +1500,13 @@ Controller = {
       -- and not under the card. Ctrl+Escape acts on its release,
       -- which is never held back: the way out that always works.
       local chord = combo_string(k)
-      if not isr and CC.camera_shortcut == k then
+      if not isr and (CC.camera_shortcut == k or
+          (k == 'pause' and CC.camera_pause_queued)) then
         -- Android recorded Ctrl at key-down. It may be up by the time
         -- SDL drains the events queued while Lua was taking the photo.
         chord = 'ctrl+' .. k
-        CC.camera_shortcut = false
+        if k == 'pause' then CC.camera_pause_queued = false
+        else CC.camera_shortcut = false end
       end
       if not isr then
         owed[k] = RESERVED.keyreleased[chord]

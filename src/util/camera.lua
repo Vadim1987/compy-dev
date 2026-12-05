@@ -32,6 +32,10 @@ return function(interrupt)
   end
   local jpeg = jniReadBytes(env, bytes, size)
   jniDropLocal(env, bytes)
+  if jpeg:byte(1) == 0 then
+    interrupt('pause')
+    jpeg = jpeg:sub(2)
+  end
   local data = love.filesystem.newFileData(jpeg, 'photo.jpg')
   local ok, photo = pcall(love.image.newImageData, data)
   if not ok then error("The photo could not be read. Try taking another.", 2) end

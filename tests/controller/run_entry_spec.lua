@@ -301,9 +301,10 @@ describe("a shortcut during a top-level camera call #console", function()
     package.loaded["util.camera"] = function(interrupt)
       attempts = attempts + 1
       if attempts == 1 then interrupt(key) end
+      return true
     end
     reset({ ["main.lua"] = "function compy.before_exit() compy.camera.newPhoto() end\n"
-      .. "compy.camera.newPhoto()\nfunction love.update() end\n" })
+      .. "photo = compy.camera.newPhoto()\nfunction love.update() end\n" })
   end)
 
   after_each(function()
@@ -328,6 +329,18 @@ describe("a shortcut during a top-level camera call #console", function()
     K.frame()
     assert.same(3, attempts)
     assert.same("running", K.app_state())
+    K.keys("lctrl", "q")
+  end)
+  it("finishes the photo and resumes the program after Ctrl+Pause", function()
+    key = "pause"
+    run("run()")
+    K.keys("pause")
+    K.cc:suspend()
+    assert.same("inspect", K.app_state())
+    run("continue()")
+    assert.same("running", K.app_state())
+    assert.is_true(env().photo)
+    assert.is_function(env().love.update)
     K.keys("lctrl", "q")
   end)
 end)

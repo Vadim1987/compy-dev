@@ -1898,6 +1898,10 @@ local get_compy_namespace = function(terminal, with_input,
     audio = compy_audio,
     camera = { newPhoto = function()
       return require("util.camera")(function(key)
+        if key == 'pause' then
+          if cc then cc.camera_pause_queued = true end
+          return
+        end
         if cc then cc.camera_shortcut = key end
         error(End.ENDED, 0)
       end)
