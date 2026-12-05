@@ -70,8 +70,11 @@ function CanvasView:draw(
           or fallback or { 0, 0, 0, 1 }
       if fallback and ground[4] and ground[4] < 1 then
         gfx.setColor(fallback)
-        gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
-        gfx.setColor(ground)
+        -- A native frame clear already carries its own opacity.
+        if not (output and output.frame_has_ground) then
+          gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+          gfx.setColor(ground)
+        end
       else
         gfx.setColor(ground[1], ground[2], ground[3], 1)
       end

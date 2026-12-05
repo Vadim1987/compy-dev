@@ -13,9 +13,9 @@ plots its curve once and waits for Escape.
 
 **Each frame.** The program defines `love.draw`. The IDE's own
 `love.draw` calls it each frame onto the canvas, after clearing the
-canvas to the chosen background color (transparent by default) with the
-transform at its origin, as `love.run` clears the screen before a LÖVE program's draw.
-The canvas then holds the last frame drawn.
+canvas to the chosen background color (transparent by default) and putting
+the transform at its origin. This gives native blend modes their destination
+pixels. The canvas then holds the last frame drawn.
 
 Either way, every line of program code and every typed line runs with
 the canvas bound (`ConsoleController:use_canvas`): top-level code and
@@ -51,9 +51,11 @@ lands on its picture.
   `love.graphics.setBackgroundColor` keeps each colour it sets there, and
   so do its `pop()` when it puts another back and its `reset()`, so
   neither the flush's reset nor the state a draw gives back after its
-  frame changes it. A frame starts on its opaque ground when one is set.
-  Other frames start transparent. The view puts the chosen ground behind
-  the canvas, including a ground changed in the last frame.
+  frame changes it. Each frame starts with its native premultiplied clear.
+  In base view, this clear shows over the terminal ground. A full color clear
+  by the program replaces it and exposes the chosen background. A new
+  background color takes effect behind existing pixels and at the next frame
+  clear. Pixels already painted in an older opaque color keep that color.
 
 ## The Screen's Modes
 

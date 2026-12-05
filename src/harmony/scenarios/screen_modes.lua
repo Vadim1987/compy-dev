@@ -90,6 +90,37 @@ scenario('translucent-ground', function(wait)
     assert(math.abs(color[1] - backing / 2) < 2 / 255,
       change .. ' in the final frame: ' .. P.show(color))
   end
+  -- Changing the ground leaves an earlier opaque frame clear in place.
+  P.put(name, 'main.lua', [[
+gfx.setBackgroundColor(1, 0, 0)
+function love.draw()
+  gfx.setBackgroundColor(0, 0, 0, .5)
+  gfx.rectangle('fill', 300, 150, 300, 200)
+  stop()
+end
+]])
+  D.enter(wait, 'run()')
+  D.eq(mode(), 'base', 'opaque frame restores base')
+  local retained = P.colors(P.capture(wait), 100, 100, 100, 40)
+  assert(P.near(retained, { 1, 0, 0 }), P.show(retained))
+
+  -- A blend whose result depends on the native clear destination.
+  P.put(name, 'main.lua', [[
+gfx.setBackgroundColor(.6, .6, .6, .5)
+function love.draw()
+  gfx.setBlendMode('subtract')
+  gfx.setColor(.2, .2, .2, 1)
+  gfx.rectangle('fill', 300, 150, 300, 200)
+end
+]])
+  D.enter(wait, 'run()')
+  D.eq(mode(), 'picture', 'subtractive blending in native picture view')
+  local img = P.capture(wait)
+  local subtracted = at_picture(img)
+  local native_bg = P.colors(img, 100, 100, 100, 40)
+  assert(math.abs(native_bg[1] - .6) < 2 / 255, P.show(native_bg))
+  assert(math.abs(subtracted[1] - .4) < 2 / 255, P.show(subtracted))
+  D.key(wait, 'C-q')
   hm_done()
 end)
 

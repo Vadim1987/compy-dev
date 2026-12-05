@@ -17,6 +17,7 @@ local gfx = love.graphics
 --- @field background number[]? --- the program's chosen ground
 --- @field term_canvas love.Canvas
 --- @field rows integer --- the grid's rows while a field is drawn
+--- @field frame_has_ground boolean? --- the retained frame includes a native background clear
 --- @field cfg table
 --- @field name_source (fun(): table)? --- the environment runs' errors come from (write_error)
 --- @field write function
@@ -424,6 +425,7 @@ function CanvasModel:clear_canvas()
     gfx.setScissor(sx, sy, sw, sh)
   end
   self.drawn = false
+  self.frame_has_ground = false
   self.background = nil
 end
 

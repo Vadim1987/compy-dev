@@ -836,7 +836,7 @@ describe('a program\'s canvas after it stops #canvas', function()
     assert.equal('after', who())
   end)
 
-  it('keeps a translucent ground separate from the frame pixels',
+  it('clears the frame to the premultiplied native ground',
     function()
       F.run_project(function()
         local env = F.cc:get_project_env()
@@ -845,7 +845,7 @@ describe('a program\'s canvas after it stops #canvas', function()
       end)
       love.draw()
       F.cc:get_project_env().love.draw = nil
-      assert.same({ 0, 0, 0, 0 }, cleared)
+      assert.same({ .1, .2, .3, .5 }, cleared)
       assert.same({ .2, .4, .6, .5 }, F.cc.model.output:get_background())
     end)
 

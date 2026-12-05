@@ -1993,6 +1993,18 @@ function ConsoleController.prepare_project_env(cc)
     end
     return love.graphics.getCanvas()
   end
+  -- A full color clear replaces the frame's native clear. The view
+  -- can show the chosen ground through the explicitly cleared canvas.
+  program_gfx.clear = function(...)
+    love.graphics.clear(...)
+    local output = cc.model.output
+    if not output.frame_has_ground or love.graphics.getCanvas() ~= output.canvas
+        or love.graphics.getScissor() then return end
+    local color = ...
+    if color == false or type(color) == 'table' and not color[1] then return end
+    local r, g, b, a = love.graphics.getColorMask()
+    if r and g and b and a then output.frame_has_ground = false end
+  end
   --- the ground a program or a typed line chooses is kept with
   --- its picture, as it is chosen: neither the flush's reset nor
   --- the state a draw gives back after its frame changes it

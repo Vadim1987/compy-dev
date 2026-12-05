@@ -488,11 +488,11 @@ local function draw_program(CC)
   local ok, err = pcall(CC.use_canvas, CC, function()
     gfx.push('all')
     gfx.origin()
-    -- The view lays translucent grounds under the canvas. Keeping them
-    -- separate makes a program's clear or late ground change work too.
-    local ground = CC.model.output:get_background(TRANSPARENT)
-    if ground[4] < 1 then ground = TRANSPARENT end
-    gfx.clear(unpack(ground))
+    -- Blend operations in love.draw see the native, premultiplied clear.
+    local output = CC.model.output
+    local r, g, b, a = unpack(output:get_background(TRANSPARENT))
+    gfx.clear(r * a, g * a, b * a, a)
+    output.frame_has_ground = a > 0
     wrap(udr, CC)
   end)
   End.ide_pushes = End.ide_pushes - 1
@@ -1416,6 +1416,19 @@ Controller = {
     --- more, nor does its successor (p4).
     local receivers = { key = { }, button = { }, touch = { } }
 
+    -- The key and its text arrive in either order. Remember the actual
+    -- character a held program key typed, including shifted punctuation.
+    local held_text = { }
+    local last_run, last_key, last_text
+    local function remember_stroke(run, key, text)
+      if last_run == run and ((key and last_text) or (text and last_key)) then
+        held_text[key or last_key] = text or last_text
+        last_run, last_key, last_text = nil, nil, nil
+      else
+        last_run, last_key, last_text = run, key, text
+      end
+    end
+
     --- Hand a press to the route in force, and record where it
     --- went
     --- @param kind 'key'|'button'|'touch'
@@ -1427,6 +1440,9 @@ Controller = {
       --- recorded before the handler runs, so that a release it
       --- raises itself finds its press (p6)
       receivers[kind][id] = to
+      if kind == 'key' and type(to) == 'number' and own_char(id) then
+        remember_stroke(to, id)
+      end
       handing = press
       local r
       if love[event] then r = love[event](...) end
@@ -1458,7 +1474,13 @@ Controller = {
     --- @return boolean went, any result
     local function follow(kind, id, event, ends, ...)
       local to = receivers[kind][id]
-      if ends then receivers[kind][id] = nil end
+      if ends then
+        receivers[kind][id] = nil
+        if kind == 'key' then
+          held_text[id] = nil
+          if last_key == id then last_run, last_key = nil, nil end
+        end
+      end
       if not to or type(to) == 'table' then return false end
       if to == route_owner then
         if love[event] then return true, love[event](...) end
@@ -1528,6 +1550,9 @@ Controller = {
       local reservation = RESERVED.keypressed[chord]
       if isr then
         if card or not to then return end
+        if type(to) == 'number' and to == route_owner and own_char(k) then
+          remember_stroke(to, k)
+        end
         -- a held reservation acts on its repeats only where it
         -- reaches a natural stop (reservedKeys.lua): a held
         -- Ctrl+T does not flip between the run and the editor
@@ -1637,8 +1662,11 @@ Controller = {
       -- just like the repeat itself, in either native event order.
       if route_owner == 'console' then
         for key, to in pairs(receivers.key) do
-          if type(to) == 'number' and own_char(key) == char then return end
+          if type(to) == 'number' and (held_text[key] == char
+              or own_char(key) == char) then return end
         end
+      else
+        remember_stroke(route_owner, nil, char)
       end
       if Key.chord_text(t) then
         if RESERVED.keypressed[combo_string(t)] then return end

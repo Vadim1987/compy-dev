@@ -408,6 +408,29 @@ describe("the screen modes' keys #canvas", function()
         assert.same("a", K.console_draft())
       end)
 
+    for _, text_first in ipairs({ false, true }) do
+      local order = text_first and "text first" or "key first"
+      it("keeps held shifted punctuation with the run, " .. order, function()
+        K.reset({ ["main.lua"] = GOES })
+        K.start()
+        F.session.press("lshift")
+        if text_first then F.session.type("!") end
+        F.session.press("1")
+        if not text_first then F.session.type("!") end
+        F.session.mousepressed(10, 10, 1, false, 1)
+        F.session.mousereleased(10, 10, 1, false, 1)
+        for i = 1, 3 do
+          if text_first then F.session.type("!") end
+          K.repeat_key("1")
+          if not text_first then F.session.type("!") end
+        end
+        F.session.release("1")
+        F.session.release("lshift")
+        assert.same("base", mode())
+        assert.same("", K.console_draft())
+      end)
+    end
+
     it("keeps a text-first end key until release, including repeats",
       function()
         K.reset({ ["main.lua"] = GOES })
