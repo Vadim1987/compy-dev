@@ -1,13 +1,4 @@
---- The continuation cue (FR4.8, IS2.2, IS3.13): what marks an
---- edge of the document view beyond which rows of the browsed
---- block or of the replacement target lie, and an edge of the
---- field beyond which rows of the draft lie. The edge row
---- fades toward the edge into its own background, and its last
---- column carries the mark, `^` at a top edge and `v` at a
---- bottom one, translucent on a translucent box, so that the
---- character under it stays readable (the maintainer's ruling
---- of November 15, 2026). The colours and opacities are the
---- theme's (`colors.editor.cue`).
+--- Fade the outer edge toward the background of its row.
 local Cue = { }
 
 --- the bands the fade is drawn in
@@ -17,9 +8,6 @@ local STEPS = 16
 --- @field edge 'top'|'bottom'
 --- @field y number --- the top of the edge row
 --- @field h number --- the edge row's height
---- @field width number --- the area's width
---- @field fw number --- a character cell's width
---- @field font love.Font
 --- @field theme CueColors
 --- @field paint { x: number, w: number, color: RGB }[] --- the
 --- edge row's background, piece by piece
@@ -38,20 +26,15 @@ function Cue.draw(o)
     end
     for _, p in ipairs(o.paint) do
       local c = p.color
-      gfx.setColor(c[1], c[2], c[3], alpha)
+      -- Keep the gradient visible even over an empty row. Move its
+      -- outer color slightly toward the opposite end of the light scale.
+      local dark = .299 * c[1] + .587 * c[2] + .114 * c[3] < .5
+      local lift = dark and .16 or 0
+      gfx.setColor(.84 * c[1] + lift, .84 * c[2] + lift,
+        .84 * c[3] + lift, alpha)
       gfx.rectangle('fill', p.x, top, p.w, sh)
     end
   end
-  local x = (math.floor(o.width / o.fw) - 1) * o.fw
-  local b = t.box
-  gfx.setColor(b[1], b[2], b[3], t.box_alpha)
-  gfx.rectangle('fill', x, o.y, o.fw, o.h)
-  local glyph = o.edge == 'top' and '^' or 'v'
-  gfx.setFont(o.font)
-  local gw = o.font:getWidth(glyph)
-  local m = t.mark
-  gfx.setColor(m[1], m[2], m[3], t.mark_alpha)
-  gfx.print(glyph, x + math.floor((o.fw - gw) / 2), o.y)
   gfx.pop()
 end
 

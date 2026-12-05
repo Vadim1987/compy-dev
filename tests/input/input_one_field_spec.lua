@@ -183,8 +183,7 @@ describe("one text field everywhere #input", function()
         K.keys("lctrl", "home")
         assert.same({ 1, 1 }, { f:get_cursor_pos() }, owner)
         K.keys("end")
-        assert.is_true(select(2, f:get_cursor_pos()) < first,
-          owner)
+        assert.same(first - 1, select(2, f:get_cursor_pos()), owner)
         K.keys("lctrl", "end")
         assert.same({ 1, 81 }, { f:get_cursor_pos() }, owner)
       end

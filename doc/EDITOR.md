@@ -168,11 +168,9 @@ block, and a line is accepted as written.
 
 When the highlighted block, or the block you are replacing, goes
 on beyond the top or the bottom of the screen, the row at that
-edge fades toward it and shows a faint `^` or `v` in its last
-column. Other blocks the screen cuts off get no mark. The field
-does the same when its text has more rows than it shows. A line
-too long for one row goes on in the next: a tiny orange corner
-at the top right of a row says it goes on, and one at the bottom
+edge fades toward it. The field does the same when its text has more
+rows than it shows. An orange corner at the top right of a row says the
+line continues below. The matching corner at the bottom
 left of the next row says it continues.
 
 When the editor cannot do what a key asks, it shows a notice

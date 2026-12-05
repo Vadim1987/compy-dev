@@ -27,16 +27,9 @@ require("util.color")
 --- @field wrap_mark WrapMarkTheme
 
 --- The continuation cue (FR4.8): the edge row's own background
---- laid over it, `fade` opaque at the edge and clear at the
---- row's other side, and in the row's last column the mark,
---- `^` or `v`, `mark_alpha` opaque on a box `box_alpha` opaque
---- (the maintainer's ruling of November 15, 2026)
+--- laid over it. The gradient is strongest at the outer edge.
 --- @class CueColors
 --- @field fade number
---- @field mark RGB
---- @field mark_alpha number
---- @field box RGB
---- @field box_alpha number
 
 --- @class InputColors
 --- @field console BaseColors
@@ -132,17 +125,13 @@ return {
     },
     cue = {
       fade = .75,
-      mark = Color[Color.black],
-      mark_alpha = .5,
-      box = Color[Color.gray],
-      box_alpha = .25,
     },
     --- the marks of a wrapped line (view/wrapMark.lua): the
-    --- status lines' orange, a fillet of 8 pixels with a square
+    --- status lines' orange, a fillet of 12 pixels with a square
     --- outer corner
     wrap_mark = {
       color = warning,
-      size = 8,
+      size = 12,
       round = 0,
     },
   },

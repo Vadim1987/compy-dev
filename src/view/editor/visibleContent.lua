@@ -104,8 +104,8 @@ function VisibleContent:_init()
 end
 
 --- @param text string[]
-function VisibleContent:wrap(text)
-  WrappedText.wrap(self, text)
+function VisibleContent:wrap(text, caret_tail)
+  WrappedText.wrap(self, text, caret_tail)
   self:_update_meta()
 end
 

@@ -489,10 +489,14 @@ A click on the right half of a wrapped row's last cell puts the cursor at the
 start of the line's next row, and the field scrolls to that row when it is
 hidden. The mouse wheel does not scroll the field.
 
-**The field marks what it hides**, as the editor's field does. While lines lie
-above, its top row carries `^` in its last column and fades toward its top
-edge; while lines lie below, its bottom row carries `v` and fades toward its
-bottom edge. A field of one row scrolls the same way but shows no marks.
+The top edge fades when rows lie above the field, and the bottom edge
+fades when rows lie below. Both fades fit in a one-row field. At the
+start or end of a row, a taller field also shows the adjacent row where
+Backspace or Delete can change text.
+
+After the last character fills a row, the cursor appears at the start of
+the next screen row. Enter submits exactly what you typed. Shift+Enter
+inserts a newline there and leaves the cursor in the same place.
 
 `max_rows` belongs to your project, like `prompt`: set it on `show` or
 `configure`, and it stays until you change it; `false` gives the field its 14

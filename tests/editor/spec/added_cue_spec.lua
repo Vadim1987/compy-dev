@@ -1,16 +1,8 @@
--- FR4.8 Mark what continues off the edge, with IS2.2 and
--- IS3.13, as Appendix B checks it: the continuation cue the
--- maintainer chose on November 15, 2026 (rulings, "The
--- continuation cue is chosen"): the edge row's fade and the
--- mark `^` or `v` in its last column. Read from the real draw
--- (K.screen).
-
+-- FR4.8, IS2.2 and IS3.13 exercised through actual rendering.
 local K = require("tests.helpers.editor_keys")
 local C = require("tests.helpers.screen_cues")
 local marks = require("tests.helpers.spec_marks")
-local spec_it, spec_deviation = marks.spec_it, marks.spec_deviation
-
-local RULING = "rulings, The continuation cue is chosen (2026-11-15)"
+local spec_it = marks.spec_it
 
 --- the edges carrying a cue in the document view
 local function view_edges_marked()
@@ -117,17 +109,15 @@ describe("FR4.8 the continuation cue #editor #spec", function()
     assert.same(row, table.concat(drawn))
   end)
 
-  spec_deviation("FR4.8 Mark what continues off the edge: the mark "
-      .. "stands in the edge row's last column, over its character, "
-      .. "translucent, where the spec's cue takes no text column",
-    RULING, function()
-      local v = C.view_cfg()
-      K.open("tall.lua")
-      K.browse_to(1)
-      K.keys("lctrl", "down")
-      local c = C.view_cues(K.screen())
-      assert.same((v.drawableChars - 1) * v.fw, c.bottom.x)
-      assert.same(.5, C.theme().cue.mark_alpha)
-      assert.same(.25, C.theme().cue.box_alpha)
-    end)
+  spec_it("FR4.8 Fades leave the last column free of scroll arrows", function()
+    K.open("tall.lua")
+    K.browse_to(1)
+    K.keys("lctrl", "down")
+    local screen = K.screen()
+    assert.is_table(C.view_cues(screen).bottom)
+    for _, t in ipairs(screen.texts) do
+      assert.is_false((t.text == "^" or t.text == "v") and (t.colour[4] or 1) < 1)
+    end
+  end)
+
 end)

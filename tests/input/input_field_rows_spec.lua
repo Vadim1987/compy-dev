@@ -98,10 +98,9 @@ end
 
 --- The cues' glyphs drawn in the field, and where.
 local function marks(s)
-  local t = C.theme().cue
   local out = { }
   for _, e in ipairs(s.field_log) do
-    if e.text and C.is(e.colour, t.mark, t.mark_alpha) then
+    if e.text == "^" or e.text == "v" then
       out[#out + 1] = { e.text, e.x, e.y }
     end
   end
@@ -110,12 +109,10 @@ end
 
 --- The fade's bands drawn in the field.
 local function bands(s)
-  local t = C.theme().cue
   local n = 0
   for _, e in ipairs(s.field_log) do
     local a = e.colour and e.colour[4] or 1
-    if e.fill and a < 1 and e.h < cfg().fh / 4
-        and not C.is(e.colour, t.box, t.box_alpha) then
+    if e.fill and a < 1 and e.h < cfg().fh / 4 then
       n = n + 1
     end
   end
@@ -127,6 +124,62 @@ describe("the rows a program's field shows #input", function()
   teardown(K.teardown)
   after_each(K.cleanup)
   before_each(function() K.reset() end)
+
+  it("submits exactly what was typed at a wrap boundary", function()
+    local line = string.rep("a", cfg().drawableChars)
+    for _, hard_break in ipairs({false, true}) do
+      local result
+      local _, w = program({on_text_entered = function(text) result = text end})
+      K.type(line)
+      assert.same({line}, w:get_text())
+      assert.same(2, cursor_row(screen(w)))
+      if hard_break then
+        K.keys("lshift", "return")
+        assert.same(2, cursor_row(screen(w)))
+      end
+      K.keys("return")
+      assert.same(hard_break and line .. "\n" or line, result)
+    end
+  end)
+
+  it("keeps joined text visible after deleting a line break", function()
+    local long = string.rep("b", 65)
+    local _, w = program({max_rows = 2, text = {"p", "a", long}})
+    w:set_cursor_pos(2, 2)
+    assert.same({2, 3}, shown(w))
+    K.keys("delete")
+    assert.same({"p", "a" .. long}, w:get_text())
+    assert.same({2, 3}, shown(w))
+  end)
+
+  it("keeps the first pasted row visible when the cursor already fits", function()
+    local _, w = program({max_rows = 2, text = {string.rep("a", 129), "B"}})
+    K.keys("lctrl", "home")
+    w.model:add_text("x\ny")
+    assert.same({1, 2}, shown(w))
+  end)
+
+  it("replaces the insertion row with a hard break in place", function()
+    for height = 1, 3 do
+      local line = string.rep("x", cfg().drawableChars)
+      local _, w = program({max_rows = height, text = {"above", line, "below"}})
+      w:set_cursor_pos(2, #line + 1)
+      local before = shown(w)
+      K.keys("lshift", "return")
+      assert.same({"above", line, "", "below"}, w:get_text())
+      assert.same(before, shown(w))
+    end
+  end)
+
+  it("keeps the already visible neighbor of an empty row at height two", function()
+    local _, w = program({max_rows = 2, text = {"one", "", "three", "four"}})
+    w:set_cursor_pos(1, 1)
+    w:set_cursor_pos(2, 1)
+    assert.same({1, 2}, shown(w))
+    w:set_cursor_pos(4, 1)
+    w:set_cursor_pos(2, 1)
+    assert.same({2, 3}, shown(w))
+  end)
 
   describe("without max_rows", function()
     -- what the brief asked to establish: past 14 lines a
@@ -351,32 +404,30 @@ describe("the rows a program's field shows #input", function()
       local _, w = program({ max_rows = 3, text = lines(6) })
       local top = Layout(v).status_h
       local c = C.field_cues(screen(w))
-      C.check(c.top, "^", top, { v.colors.input.user.bg })
+      C.check(c.top, "top", top, { v.colors.input.user.bg })
       assert.is_nil(c.bottom)
       K.keys("up")
       K.keys("up")
       K.keys("up")
       c = C.field_cues(screen(w))
-      C.check(c.top, "^", top, { v.colors.input.user.bg })
-      C.check(c.bottom, "v", top + 2 * v.fh,
+      C.check(c.top, "top", top, { v.colors.input.user.bg })
+      C.check(c.bottom, "bottom", top + 2 * v.fh,
         { v.colors.input.user.bg })
       K.keys("lctrl", "home")
       c = C.field_cues(screen(w))
       assert.is_nil(c.top)
-      C.check(c.bottom, "v", top + 2 * v.fh,
+      C.check(c.bottom, "bottom", top + 2 * v.fh,
         { v.colors.input.user.bg })
     end)
 
-    -- the maintainer's ruling of November 19, 2026: a field
-    -- of one row carries no continuation cue, for now
-    it("in a field of one row is not drawn, with text above, "
+    it("in a field of one row fades the edges with text above, "
         .. "below or on both sides", function()
       local _, w = program({ max_rows = 1, text = lines(3) })
-      for _, k in ipairs({ { "end" }, { "up" }, { "up" } }) do
+      for i, k in ipairs({ { "end" }, { "up" }, { "up" } }) do
         K.keys(unpack(k))
         local s = screen(w)
         assert.same({ }, marks(s))
-        assert.same(0, bands(s))
+        assert.same(i == 2 and 32 or 16, bands(s))
       end
     end)
 
@@ -388,7 +439,7 @@ describe("the rows a program's field shows #input", function()
       local _, w = program({ max_rows = 1, text = lines(3) })
       K.keys("up")
       local s = screen(w)
-      assert.same(0, bands(s))
+      assert.same(32, bands(s))
       local drawn = { }
       for _, e in ipairs(s.field_log) do
         if e.text and e.y == top and #e.text == 1
@@ -445,7 +496,7 @@ describe("the rows a program's field shows #input", function()
       cursor_in_view(w, "shrunk to 1")
       assert.same(selected, w.model:get_selection().text)
       input.configure({ max_rows = 2 })
-      assert.same({ 3, 4 }, shown(w))
+      assert.same({ 2, 3 }, shown(w))
       cursor_in_view(w, "grown to 2")
     end)
 

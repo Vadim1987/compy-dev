@@ -146,11 +146,9 @@ describe("render smoke #editor", function()
     K.browse_to_end()
     K.type(string.rep("x", 64))
     local s = K.screen()
-    -- the line's end is on its full row: no row is added,
-    -- and the cursor is drawn on that row
-    assert.same(1, s.field_rows)
+    assert.same(2, s.field_rows)
     assert.is_truthy(last_y(s, "^x+$"))
-    assert.same(last_y(s, "^x+$"), last_y(s, "^|$"))
+    assert.is_nil(last_y(s, "^|$"))
   end)
 
   it("inserting, a full last row at the field's limit",
@@ -169,7 +167,7 @@ describe("render smoke #editor", function()
     assert.is_true(in_field(s, "line 9"))
     assert.is_false(in_field(s, "line 2"))
     assert.is_truthy(last_y(s, "^x+$"))
-    assert.same(last_y(s, "^x+$"), last_y(s, "^|$"))
+    assert.is_nil(last_y(s, "^|$"))
   end)
 
   it("replacing, the target on screen", function()

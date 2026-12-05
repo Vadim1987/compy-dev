@@ -261,7 +261,7 @@ function UserInputModel:add_text(text)
         end
       end
       local last_line_i = sl + n_added - 1
-      self:move_cursor(last_line_i, string.ulen(ll) + 1)
+      self:set_cursor(Cursor(last_line_i, string.ulen(ll) + 1))
     end
     self:text_change()
     self:_note_edit()
@@ -395,22 +395,6 @@ function UserInputModel:_set_text_line(text, ln, keep_cursor)
   end
 end
 
---- @private
---- @param ln integer
-function UserInputModel:_drop_text_line(ln)
-  self:get_text():remove(ln)
-  self:text_change()
-end
-
---- @param text string
---- @param li integer?
-function UserInputModel:insert_text_line(text, li)
-  local l = li or self:get_cursor_y()
-  self.cursor.l = l + 1
-  self:get_text():insert(text, l)
-  self:text_change()
-end
-
 --- The cursor's line swaps with the one above or below it,
 --- the cursor going with it at its column (Alt+Up,
 --- Alt+Down): one change to the draft, whose step holds the
@@ -466,8 +450,8 @@ function UserInputModel:line_feed()
   local cur_line = self:get_text_line(cl)
   local pre, post = string.split_at(cur_line, cc)
   self:_set_text_line(pre, cl, true)
-  self:insert_text_line(post, cl + 1)
-  self:move_cursor(cl + 1, 1)
+  self:get_text():insert(post, cl + 1)
+  self:set_cursor(Cursor(cl + 1, 1))
   self:text_change()
   self:_note_edit()
 end
@@ -529,15 +513,15 @@ function UserInputModel:backspace()
     post = line or ''
     local nval = pre .. post
     self:_set_text_line(nval, newcl, true)
-    self:move_cursor(newcl, pre_len + 1)
-    self:_drop_text_line(cl)
+    self:set_cursor(Cursor(newcl, pre_len + 1))
+    self:get_text():remove(cl)
   else
     -- regular merge
     pre = string.usub(line, 1, cc - 2)
     post = string.usub(line, cc)
     local nval = pre .. post
     self:_set_text_line(nval, cl, true)
-    self:cursor_left()
+    self:set_cursor(Cursor(cl, cc - 1))
   end
   self:text_change()
   self:_note_edit()
@@ -591,7 +575,7 @@ function UserInputModel:delete()
     -- line merge
     post = self:get_text_line(cl + 1)
     pre = line
-    self:_drop_text_line(cl + 1)
+    self:get_text():remove(cl + 1)
   else
     -- regular merge
     pre = string.usub(line, 1, cc - 1)
@@ -629,9 +613,7 @@ end
 function UserInputModel:text_change()
   --- counts the text's changes: a drag begun before one ends
   self.text_changes = (self.text_changes or 0) + 1
-  self.visible:wrap(self.entered)
-  self.visible:check_range()
-  self:_follow_cursor()
+  self:_follow_cursor(true)
   local ev = self.evaluator
   if ev then
     self:highlight()
@@ -746,21 +728,40 @@ end
 --   cursor   --
 ----------------
 
---- Follow cursor movement with visible range
---- @private
-function UserInputModel:_follow_cursor()
+--- Keep the cursor and its deletion targets visible. The insertion
+--- cell after an exactly filled line belongs to a display-only row.
+function UserInputModel:_follow_cursor(text_changed)
   local cl, cc = self:get_cursor_pos()
-  local w = self.cfg.view.drawableChars
-  --- the cursor's row among the wrapped rows (IS3.10)
-  local rows = self.visible.wrap_forward[cl] or { cl }
-  local nth = math.intdiv(math.max(cc - 1, 0), w) + 1
-  local acl = rows[math.min(nth, #rows)]
-  local vrange = self.visible:get_range()
-  local diff = vrange:outside(acl)
-  if diff ~= 0 then
-    self.visible:move_range(diff)
+  local vis = self.visible
+  local w = vis.wrap_w
+  local len = string.ulen(self:get_text_line(cl))
+  local line_end = cc == len + 1
+  local tail = line_end and len > 0 and len % w == 0 and cl or nil
+  local old = vis:get_range()
+  local start, finish = old.start, old.fin
+  if text_changed or vis.caret_tail ~= tail then
+    vis:wrap(self.entered, tail)
   end
-  self.visible:check_range()
+  local rows = vis.wrap_forward[cl]
+  if not rows then return end
+  local rank = math.floor((cc - 1) / w)
+  local row = rows[rank + 1]
+  if not row then return end
+  local count = vis:get_content_length()
+  local height = math.min(vis.size_max, count)
+  local left, right = row, row
+  if height > 1 then
+    local col = (cc - 1) % w + 1
+    if col == 1 then left = math.max(1, row - 1) end
+    if line_end or col == w then right = math.min(count, row + 1) end
+    if right - left + 1 > height then
+      if start <= right and right <= finish then left = row
+      else right = row end
+    end
+  end
+  start = math.max(1, math.min(start, count - height + 1, left))
+  start = math.max(start, right - height + 1)
+  vis:set_range(Range(start, start + height - 1))
 end
 
 --- @private
@@ -909,15 +910,14 @@ function UserInputModel:get_input()
 end
 
 --- @private
---- A line's rows, as the field wraps it (IS3.13). A line that
---- fills its last row does not wrap further: its end shows on
---- that row, as in Luditor.
+--- Display rows of this line, including the current insertion row.
 --- @param l integer
 --- @return integer last --- the last row, counted from 0
 --- @return integer len --- the line's length in characters
 function UserInputModel:_line_rows(l)
   local w = self.visible.wrap_w
   local len = string.ulen(self:get_text_line(l))
+  if l == self.visible.caret_tail then return len / w, len end
   return math.max(math.ceil(len / w) - 1, 0), len
 end
 

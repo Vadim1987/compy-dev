@@ -196,8 +196,7 @@ function UserInputView:draw_notice(pitch, origin, bottom)
 end
 
 --- The draft's rows in the field, up to its display limit
---- (IS3.13). A line's end is on its last row, also when the
---- row is full, as the model has it.
+--- (IS3.13), including the cursor's insertion row.
 --- @private
 --- @param input InputDTO
 --- @return integer
@@ -249,8 +248,6 @@ function UserInputView:render_input(input, status, time)
     --- the cursor blinks (H-NFR4.4): in its hidden phase
     --- nothing is drawn for it
     if not self.cursor_shown then return end
-    --- the line's end is on its last row, also when that row
-    --- is full: the cursor then stands past the last column
     local rows = wrap_forward[cl] or { 1 }
     local yi = math.min(math.floor(acc / w) + 1, #rows)
     local vcl = field_row(rows[yi] or 1)
@@ -263,18 +260,7 @@ function UserInputView:render_input(input, status, time)
     gfx.push('all')
     gfx.setColor(cf_colors.input.cursor)
     if input.selection and input.selection.fin then
-      --- beside a selection, a bar at the cell's left edge, so
-      --- that the selected cell it stands on stays seen; past a
-      --- full row's last column, at the field's right edge
-      gfx.rectangle('fill', math.min(x_offset * fw, w * fw - 2),
-        ch, 2, fh)
-    elseif x_offset >= w then
-      --- past the last column of a full row there is no
-      --- cell: a bar at the field's right edge, where half of
-      --- it is cut off, and a second one inside it
-      local x = (x_offset - .5) * fw
-      gfx.print('|', x, ch)
-      gfx.print('|', x - 4, ch)
+      gfx.rectangle('fill', x_offset * fw, ch, 2, fh)
     else
       --- a block on the cursor's cell, the character under
       --- it in the text's colour, so that it stays readable
@@ -313,22 +299,13 @@ function UserInputView:render_input(input, status, time)
 
   local shown = vc:get_range()
   local function row_y(r) return self:row_y(field_row(r)) end
-  --- the edges beyond which rows of the draft lie, each to
-  --- carry a continuation cue; a field of one row carries none
-  --- (the maintainer's ruling of November 19, 2026: its marks
-  --- are a later issue)
-  local cued = 1 < inLines
-  local above = cued and 1 < shown.start
-  local below = cued and shown.fin < vc:get_content_length()
-  --- a wrapped line's marks, under the draft's text; an edge
-  --- row with a continuation cue takes no mark in its last
-  --- column
+  local above = shown.start > 1
+  local below = shown.fin < vc:get_content_length()
   local first, last = vc.offset + 1, vc.offset + inLines
-  local bare = { }
-  if above then bare[first] = true end
-  if below then bare[last] = true end
+  local tail_rows = vc.caret_tail and wrap_forward[vc.caret_tail]
+  local insertion_row = tail_rows and tail_rows[#tail_rows]
   WrapMark.draw(WrapMark.places(vc.wrap_reverse, first, last,
-    vc:get_content_length(), bare), row_y, w * fw, fh,
+    vc:get_content_length(), insertion_row), row_y, w * fw, fh,
     cf_colors.editor.wrap_mark)
 
   --- whether the draft's character at (tl, tc) is selected:
@@ -417,9 +394,11 @@ function UserInputView:render_input(input, status, time)
   --- the continuation cue (FR4.8, IS3.13) at an edge of the
   --- field beyond which rows of the draft lie
   local function cue(edge, r)
+    local h = inLines == 1 and fh / 2 or fh
+    local y = self:row_y(r)
+    if edge == 'bottom' then y = y + fh - h end
     Cue.draw({
-      edge = edge, y = self:row_y(r), h = fh,
-      width = drawableWidth, fw = fw, font = cfg.font,
+      edge = edge, y = y, h = h,
       theme = cf_colors.editor.cue,
       paint = { { x = 0, w = drawableWidth, color = colors.bg } },
     })

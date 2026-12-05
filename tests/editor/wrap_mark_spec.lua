@@ -5,8 +5,7 @@
 -- below, at the last text column, and the same fillet mirrored
 -- at the bottom left of every row that continues it. They are
 -- drawn under the text: the glyphs, a selection and the cursor
--- paint over them. An edge row that carries a continuation cue
--- takes no mark in its last column, where the cue stands. In
+-- paint over them, including on faded rows. In
 -- the document view and in the draft field: the editor's, the
 -- console's, a program's.
 
@@ -147,7 +146,7 @@ describe("a wrapped line's marks #editor", function()
   it("are fillets of the theme's size, in its orange", function()
     assert.same({ { 0, 0, 5 }, { 0, 1, 3 }, { 0, 2, 2 }, { 0, 3, 1 },
       { 0, 4, 1 } }, WrapMark.runs(8, 0))
-    assert.same(8, theme().size)
+    assert.same(12, theme().size)
     assert.same(view_cfg().colors.statusline.editor.warning,
       theme().color)
     -- a size is one number
@@ -171,7 +170,7 @@ describe("a wrapped line's marks #editor", function()
         assert.same({ }, view_marks(K.screen()))
       end)
 
-    it("leave out the end mark on an edge row with a "
+    it("keep the end mark on an edge row with a "
         .. "continuation cue, and keep it without one", function()
       K.open("long.txt")
       K.browse_to(2)
@@ -189,9 +188,7 @@ describe("a wrapped line's marks #editor", function()
       -- the browsed line goes on beyond both edges: cues there
       local want = { }
       for v = r.start, r.fin do
-        if v ~= r.start and v ~= r.fin then
-          want[#want + 1] = { 'end', row_y(v) }
-        end
+        want[#want + 1] = { 'end', row_y(v) }
         want[#want + 1] = { 'start', row_y(v) }
       end
       assert.same(want, view_marks(K.screen()))
@@ -338,7 +335,7 @@ describe("a wrapped line's marks #editor", function()
     it("draw the cursor beside a selection as the bar at a full "
         .. "row's end too", function()
       K.type(string.rep("y", W))
-      K.keys("home")
+      K.keys("lctrl", "home")
       K.keys("lshift", "end")
       assert.is_true(K.cc.input.model:has_selection())
       local log = K.screen().field_log
@@ -348,7 +345,7 @@ describe("a wrapped line's marks #editor", function()
       for _, e in ipairs(log) do
         if e.fill and e.colour[1] == cursor[1]
             and e.colour[2] == cursor[2] and e.y >= first()
-            and e.w == 2 and e.h == fh and e.x == W * fw - 2 then
+            and e.w == 2 and e.h == fh and e.x == 0 and e.y == first() + fh then
           bar = true
         end
         assert.is_true(e.text ~= "|", "a glyph bar")

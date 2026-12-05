@@ -1,13 +1,4 @@
--- The continuation cue (FR4.8, IS2.2, IS3.13; the maintainer's
--- ruling of November 15, 2026), read from the real draw
--- (K.screen): at an edge of the document view beyond which
--- rows of the browsed block or of the replacement target lie,
--- and at an edge of the field beyond which rows of the draft
--- lie, the edge row fades into its own background, and its
--- last column carries `^` (top) or `v` (bottom), the glyph
--- half opaque on a box a quarter opaque. A block the view
--- merely cuts has none, and a notice covers the one at the
--- view's bottom edge until the next key.
+-- Fades on the visible edges of the document and input field.
 
 local K = require("tests.helpers.editor_keys")
 
@@ -41,7 +32,7 @@ describe("the continuation cue #editor", function()
       local c = view_cues(K.screen())
       local _, bottom = view_edges()
       assert.is_nil(c.top)
-      check(c.bottom, "v", bottom, { theme().highlight })
+      check(c.bottom, "bottom", bottom, { theme().highlight })
     end)
 
     it("marks the top edge while the browsed block goes on "
@@ -53,7 +44,7 @@ describe("the continuation cue #editor", function()
       local c = view_cues(K.screen())
       local top = view_edges()
       assert.is_nil(c.bottom)
-      check(c.top, "^", top, { theme().highlight })
+      check(c.top, "top", top, { theme().highlight })
     end)
 
     it("marks both edges of a block cut at both", function()
@@ -64,8 +55,8 @@ describe("the continuation cue #editor", function()
       end
       local c = view_cues(K.screen())
       local top, bottom = view_edges()
-      check(c.top, "^", top, { theme().highlight })
-      check(c.bottom, "v", bottom, { theme().highlight })
+      check(c.top, "top", top, { theme().highlight })
+      check(c.bottom, "bottom", bottom, { theme().highlight })
     end)
 
     it("marks the edge beyond which the yellow target goes on",
@@ -78,7 +69,7 @@ describe("the continuation cue #editor", function()
       local c = view_cues(K.screen())
       local _, bottom = view_edges()
       assert.is_nil(c.top)
-      check(c.bottom, "v", bottom, { theme().highlight_loaded })
+      check(c.bottom, "bottom", bottom, { theme().highlight_loaded })
     end)
 
     it("fades a block that is both in its yellow and its white "
@@ -90,7 +81,7 @@ describe("the continuation cue #editor", function()
       local c = view_cues(K.screen())
       local edge = c.top or c.bottom
       local top, bottom = view_edges()
-      check(edge, edge.glyph, c.top and top or bottom,
+      check(edge, edge.edge, c.top and top or bottom,
         { theme().highlight, theme().highlight_loaded })
     end)
 
@@ -134,7 +125,7 @@ describe("the continuation cue #editor", function()
       local covered = false
       local after = false
       for _, f in ipairs(s.fills) do
-        if f == c.bottom.box then after = true end
+        if f == c.bottom.fades[1] then after = true end
         if after and is(f.colour, bg, 1)
             and f.y <= c.bottom.y
             and c.bottom.y + view_cfg().fh <= f.y + f.h then
@@ -197,12 +188,12 @@ describe("the continuation cue #editor", function()
       local bg = view_cfg().colors.input.console.bg
       local first = require("view.layout")(view_cfg()).status_h
       assert.is_nil(c.bottom)
-      check(c.top, "^", first, { bg })
+      check(c.top, "top", first, { bg })
       K.keys("lctrl", "home")
       s = K.screen()
       c = field_cues(s)
       assert.is_nil(c.top)
-      check(c.bottom, "v", first + (s.field_rows - 1)
+      check(c.bottom, "bottom", first + (s.field_rows - 1)
         * view_cfg().fh, { bg })
     end)
 

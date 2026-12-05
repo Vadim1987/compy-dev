@@ -154,25 +154,12 @@ describe("the text cursor drawn #editor", function()
       is_block(6, 2, "d")
     end)
 
-    it("past the last column of a full row, is a bar at the "
-        .. "right edge", function()
+    it("shows the insertion block at column one after a full row", function()
       K.open("a.txt")
       K.browse_to_end()
       K.type(string.rep("x", 64))
-      assert.same({
-        1,
-        65
-      }, { K.cursor() })
-      local c, v = cursor(), cfg()
-      assert.is_nil(c.col)
-      assert.same(2, #c.bars)
-      -- on the row itself, half off the edge and just inside
-      local edge = v.drawableChars * v.fw
-      assert.same(first_row_y(), c.bars[1].y)
-      assert.same(first_row_y(), c.bars[2].y)
-      assert.same(edge - v.fw / 2, c.bars[1].x)
-      assert.is_true(c.bars[2].x < c.bars[1].x)
-      assert.is_true(edge - v.fw < c.bars[2].x)
+      assert.same({1, 65}, {K.cursor()})
+      is_block(1, 2, nil)
     end)
   end)
 

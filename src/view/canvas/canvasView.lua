@@ -35,9 +35,6 @@ function CanvasView:draw_cues(terminal, window, top, above, below)
       edge = e[1],
       y = top + (e[2] - 1) * ch,
       h = ch,
-      width = terminal.width * terminal.char_width,
-      fw = terminal.char_width,
-      font = terminal.font,
       theme = self.cfg.colors.editor.cue,
       paint = TerminalView.row_paint(terminal, window[e[2]]),
     })

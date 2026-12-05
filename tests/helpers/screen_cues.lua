@@ -1,8 +1,4 @@
--- Reading the continuation cue (FR4.8; the maintainer's
--- ruling of November 15, 2026) from a recorded draw
--- (editor_keys.lua, K.screen): the mark, its box and the
--- fade's bands at each edge of the document view and of the
--- field, and a check of one edge.
+-- Read scroll gradients from a recorded draw.
 
 local K = require("tests.helpers.editor_keys")
 local assert = require("luassert")
@@ -27,44 +23,29 @@ local function is(c, rgb, a)
   return math.abs((c[4] or 1) - a) < 0.001
 end
 
---- The cues among a draw's texts and fills: for each edge, the
---- mark's glyph and where it stands, the box, and the colours
---- of the fade's bands. `texts` and `fills` are the view's
---- (s.texts, s.fills) or the field's (s.field and the fills of
---- s.field_log).
+--- Identify a gradient from its strongest band and the direction in
+--- which subsequent bands fade. A document row can have several colors.
 local function cues(texts, fills)
-  local t = theme().cue
-  local out = { }
-  local function at(y)
-    for _, c in pairs(out) do
-      if c.y == y then return c end
-    end
-  end
-  for _, x in ipairs(texts) do
-    if is(x.colour, t.mark, t.mark_alpha) then
-      local edge = x.text == "^" and "top" or "bottom"
-      out[edge] = { glyph = x.text, x = x.x, y = x.y, fades = { } }
-    end
-  end
+  local gradients, current = {}, nil
+  local fade = theme().cue.fade
   for _, f in ipairs(fills) do
-    local c = at(f.y)
-    if is(f.colour, t.box, t.box_alpha) then
-      assert(c, "a box without a mark at " .. f.y)
-      c.box = f
-    end
-  end
-  for _, f in ipairs(fills) do
-    --- a band: translucent and a sliver of a row (the view's
-    --- own tint under its rows is translucent too, and tall)
-    local a = f.colour[4] or 1
-    local band = f.h and f.h < view_cfg().fh / 4
-    if a < 1 and band and not is(f.colour, t.box, t.box_alpha) then
-      for _, c in pairs(out) do
-        if c.y <= f.y and f.y < c.y + view_cfg().fh then
-          c.fades[#c.fades + 1] = f
-        end
+    local alpha = f.colour[4] or 1
+    if f.h and f.h < view_cfg().fh / 4 and alpha < fade and alpha > 0 then
+      if math.abs(alpha - fade * (1 - .5 / 16)) < 1e-6 and
+          (not current or current.fades[1].y ~= f.y) then
+        current = { fades = {} }
+        gradients[#gradients + 1] = current
       end
+      if current then current.fades[#current.fades + 1] = f end
     end
+  end
+  local out = {}
+  for _, c in ipairs(gradients) do
+    local first, last = c.fades[1], c.fades[#c.fades]
+    local edge = first.y < last.y and "top" or "bottom"
+    c.y = math.min(first.y, last.y)
+    c.edge = edge
+    out[edge] = c
   end
   return out
 end
@@ -114,23 +95,21 @@ local function same_rgb(a, b)
   return true
 end
 
---- The mark stands in the last column of the row at `y`, on
---- a box that is that cell, and the row fades in `colours`.
-local function check(c, glyph, y, colours)
+--- Check the location, colors, and strength of the edge fade.
+local function check(c, edge, y, colours)
   local v = view_cfg()
   assert.is_table(c)
-  assert.same(glyph, c.glyph)
+  assert.same(edge, c.edge)
   assert.same(y, c.y)
-  local x = (v.drawableChars - 1) * v.fw
-  assert.same(x, c.x)
-  assert.same({ x, y, v.fw, v.fh },
-    { c.box.x, c.box.y, c.box.w, c.box.h })
   assert.is_true(#c.fades >= 16)
   local got = fade_colours(c)
   assert.same(#colours, #got)
   for i, want in ipairs(colours) do
     local hit = false
-    for _, g in ipairs(got) do hit = hit or same_rgb(g, want) end
+    local dark = .299 * want[1] + .587 * want[2] + .114 * want[3] < .5
+    local lift = dark and .16 or 0
+    local tint = {want[1]*.84 + lift, want[2]*.84 + lift, want[3]*.84 + lift}
+    for _, g in ipairs(got) do hit = hit or same_rgb(g, tint) end
     assert.is_true(hit, "the fade's colour " .. i)
   end
   --- the bands' opacity, one per band's top: the theme's
@@ -149,7 +128,7 @@ local function check(c, glyph, y, colours)
   assert.is_true(math.abs(from - y) < 1e-6
     and math.abs(to - (y + v.fh)) < 1e-6, "the bands cover the row")
   table.sort(tops)
-  if glyph == "v" then
+  if edge == "bottom" then
     -- the bottom edge: the strongest band is the lowest
     local r = { }
     for i = #tops, 1, -1 do r[#r + 1] = tops[i] end

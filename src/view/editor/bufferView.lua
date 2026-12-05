@@ -585,14 +585,9 @@ function BufferView:draw(special, bottom)
     look(sel, 'browsed')
   end
 
-  --- a wrapped line's marks, under the text; a cue's edge row
-  --- takes no mark in its last column, where the cue stands
   local draw_marks = function()
-    local bare = { }
-    if cut.top then bare[range.start] = true end
-    if cut.bottom then bare[range.fin] = true end
     WrapMark.draw(WrapMark.places(vc.wrap_reverse, range.start,
-      range.fin, vc:get_text_length(), bare), row_y, self.cfg.drawableChars * fw, fh,
+      range.fin, vc:get_text_length()), row_y, self.cfg.drawableChars * fw, fh,
       colors.wrap_mark)
   end
 
@@ -614,8 +609,8 @@ function BufferView:draw(special, bottom)
     for edge, kind in pairs(cut) do
       local v = edge == 'top' and range.start or range.fin
       Cue.draw({
-        edge = edge, y = row_y(v), h = fh, width = width,
-        fw = fw, font = font, theme = colors.cue,
+        edge = edge, y = row_y(v), h = fh,
+        theme = colors.cue,
         paint = paint[kind],
       })
     end

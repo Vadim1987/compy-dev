@@ -6,6 +6,7 @@
 -- the K helper and the console's real paths.
 
 local K = require("tests.helpers.editor_keys")
+local C = require("tests.helpers.screen_cues")
 
 --- Run a console line and let its output reach the screen
 --- @param line string
@@ -607,13 +608,9 @@ describe("the console's scrolled view #console", function()
         drawn[i] = (table.concat(cells):gsub("%s+$", ""))
       end
       assert.same(view(), drawn)
-      local marks = { }
-      for _, p in ipairs(s.texts) do
-        if p.text == "^" or p.text == "v" then
-          marks[p.text] = true
-        end
-      end
-      assert.same({ ["^"] = true, v = true }, marks)
+      local fades = C.view_cues(s)
+      assert.is_table(fades.top)
+      assert.is_table(fades.bottom)
     end)
 end)
 
@@ -964,11 +961,8 @@ describe("the sign of a scrolled view #console", function()
   --- the cue's marks drawn on the whole screen
   local function marks_drawn()
     output().terminal.dirty = true
-    local s = K.screen()
-    local seen = { }
-    for _, p in ipairs(s.texts) do
-      if p.text == "^" or p.text == "v" then seen[p.text] = true end
-    end
+    local seen = {}
+    for edge in pairs(C.view_cues(K.screen())) do seen[edge] = true end
     return seen
   end
 
@@ -981,20 +975,20 @@ describe("the sign of a scrolled view #console", function()
     function()
       print_lines(1, 80)
       K.keys("lctrl", "up")
-      assert.same({ ["^"] = true }, marks_drawn())
+      assert.same({ top = true }, marks_drawn())
     end)
 
   it("is at the bottom alone at the oldest kept row", function()
     print_lines(1, 80)
     K.keys("home")
-    assert.same({ v = true }, marks_drawn())
+    assert.same({ bottom = true }, marks_drawn())
   end)
 
   it("is on both edges between them", function()
     print_lines(1, 80)
     K.keys("pageup")
     K.keys("lctrl", "up")
-    assert.same({ ["^"] = true, v = true }, marks_drawn())
+    assert.same({ top = true, bottom = true }, marks_drawn())
   end)
 end)
 
@@ -3433,10 +3427,8 @@ describe("the scrollback and the console's notice #console",
         K.cc.input:set_error({ "a message" })
         output().terminal.dirty = true
         local s = K.screen()
-        local mark, band
-        for _, p in ipairs(s.texts) do
-          if p.text == "v" then mark = p end
-        end
+        local mark = C.view_cues(s).bottom.fades[1]
+        local band
         for _, p in ipairs(s.texts) do
           if p.text:find("a message", 1, true) then band = p end
         end
