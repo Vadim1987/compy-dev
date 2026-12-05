@@ -179,14 +179,16 @@ Project-author guide: `doc/input_api.md`.
 - **The status line is 37 pixels high**: its text sits in a row's 33 at the line's top,
   four pixels lie under it, and a strip of two pixels stays under the field at the
   screen's bottom.
-- **A block that goes on beyond the editor's edge is marked there.** While the
-  highlighted block or the block being replaced has rows above or below the view, the
-  edge row fades toward the edge and its last column carries a translucent `^` or `v`;
-  the field's edges are marked the same way while the text in it has rows out of sight.
-- **A wrapped line has tiny orange corners**: one at the top right of every row that
-  goes on, one at the bottom left of every row that continues it, in the editor's view
-  and in every text field. They lie under the text, which does not move; an edge row
-  with a continuation cue has no corner where the cue stands.
+- **A fading edge shows where more text lies.** Terminal output and input
+  fields can fade at the top, bottom, or both. In the editor a fade marks
+  the highlighted block or the block being replaced. Even a one-row field
+  can show both edges.
+- **Orange corners mark a wrapped line.** Larger corners at the top right
+  and bottom left show where the text continues, including on faded rows.
+- **Typing past a full row moves the cursor to the next screen row.**
+  After character 64, Enter submits the 64 characters. Shift+Enter adds a
+  newline in the same place. Fields with room for another row show what
+  Backspace or Delete can reach across a line break.
 - **PageDown and PageUp page through the file.** PageDown brings the first block hidden
   below the view to its top, PageUp the last one hidden above to its bottom, and the
   highlight goes with it; at the file's end or start they go to the end position or the
