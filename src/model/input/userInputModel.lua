@@ -120,7 +120,7 @@ function UserInputModel:set_max_rows(n)
   local start = math.max(1,
     math.min(vis:get_range().start, len - h + 1))
   vis:set_range(Range(start, start + h - 1))
-  self:reveal_cursor()
+  self:_follow_cursor()
 end
 
 --- Drop bytes that do not form valid UTF-8
@@ -613,7 +613,7 @@ end
 function UserInputModel:text_change()
   --- counts the text's changes: a drag begun before one ends
   self.text_changes = (self.text_changes or 0) + 1
-  self:reveal_cursor(true)
+  self:_follow_cursor(true)
   local ev = self.evaluator
   if ev then
     self:highlight()
@@ -730,7 +730,7 @@ end
 
 --- Keep the cursor and its deletion targets visible. The insertion
 --- cell after an exactly filled line belongs to a display-only row.
-function UserInputModel:reveal_cursor(text_changed, cursor_only)
+function UserInputModel:_follow_cursor(text_changed)
   local cl, cc = self:get_cursor_pos()
   local vis = self.visible
   local w = vis.wrap_w
@@ -750,7 +750,7 @@ function UserInputModel:reveal_cursor(text_changed, cursor_only)
   local count = vis:get_content_length()
   local height = math.min(vis.size_max, count)
   local left, right = row, row
-  if height > 1 and not cursor_only then
+  if height > 1 then
     local col = (cc - 1) % w + 1
     if col == 1 then left = math.max(1, row - 1) end
     if line_end or col == w then right = math.min(count, row + 1) end
@@ -817,7 +817,7 @@ end
 --- @param y integer?
 --- @param x integer?
 --- @param selection 'keep'|'move'?
-function UserInputModel:move_cursor(y, x, selection, cursor_only)
+function UserInputModel:move_cursor(y, x, selection)
   local prev_l, prev_c = self:get_cursor_pos()
   local c, l
   local line_limit = self:get_n_text_lines() + 1 -- allow for line just being added
@@ -841,7 +841,7 @@ function UserInputModel:move_cursor(y, x, selection, cursor_only)
   else
     self:clear_selection()
   end
-  self:reveal_cursor(false, cursor_only)
+  self:_follow_cursor()
 end
 
 --- @return integer l
@@ -995,7 +995,7 @@ function UserInputModel:cursor_vertical_move(dir)
   local keep = self.selection:is_held() and 'keep' or nil
   self:move_cursor(nl, math.min(first + offset, last), keep)
   if keep then self:end_selection() end
-  self:reveal_cursor()
+  self:_follow_cursor()
 end
 
 function UserInputModel:cursor_left()
@@ -1050,7 +1050,7 @@ function UserInputModel:jump_home()
   local nl, nc = 1, 1
   self:end_selection(nl, nc)
   self:move_cursor(nl, nc, keep)
-  self:reveal_cursor()
+  self:_follow_cursor()
 end
 
 function UserInputModel:jump_end()
@@ -1649,14 +1649,14 @@ end
 --- Select from (al, ac) to (l, c), the cursor at (l, c); an
 --- empty span selects nothing
 --- @private
-function UserInputModel:_select(al, ac, l, c, cursor_only)
+function UserInputModel:_select(al, ac, l, c)
   self.selection = InputSelection()
   if al == l and ac == c then
-    self:move_cursor(l, c, nil, cursor_only)
+    self:move_cursor(l, c)
     return
   end
   self:start_selection(al, ac)
-  self:move_cursor(l, c, 'keep', cursor_only)
+  self:move_cursor(l, c, 'keep')
   self:end_selection(l, c)
 end
 
@@ -1688,8 +1688,8 @@ end
 --- @param ac integer
 --- @param l integer
 --- @param c integer
-function UserInputModel:select_to(al, ac, l, c, cursor_only)
-  self:_select(al, ac, l, c, cursor_only)
+function UserInputModel:select_to(al, ac, l, c)
+  self:_select(al, ac, l, c)
 end
 
 --- Remove the selection, as one step (IS6.6)

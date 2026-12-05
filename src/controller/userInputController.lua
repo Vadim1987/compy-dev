@@ -885,6 +885,20 @@ function UserInputController:_point(x, y)
   return l, c, cc
 end
 
+-- Revealing a neighboring line can put different text under the pointer.
+-- Keep the clicked cell through touchpad jitter, until the next real move.
+local function pin_after_scroll(controller, drag, x, y, line, col)
+  local new_line, new_col = controller:_point(x, y)
+  if new_line ~= line or new_col ~= col then
+    drag.pin_x, drag.pin_y = x, y
+  end
+end
+
+local function at_scroll_pin(drag, x, y)
+  return drag.pin_x and math.abs(x - drag.pin_x) <= 3
+      and math.abs(y - drag.pin_y) <= 3
+end
+
 --- A click in the draft places the text cursor on the cell
 --- it points at, in every field, and clears a selection; a
 --- drag from there selects (the maintainer's ruling of
@@ -912,16 +926,17 @@ function UserInputController:mousepressed(x, y, btn, touch,
   if chord == 'shift+mouse1' then
     local s = im:has_selection() and im:get_selection().start
     from = s and { s.l, s.c } or { im:get_cursor_pos() }
-    im:select_to(from[1], from[2], l, c, true)
+    im:select_to(from[1], from[2], l, c)
   elseif chord == 'mouse1' and presses == 2
       and im:select_word(l, cell) then
     self:update_view()
     return
   else
-    im:move_cursor(l, c, nil, true)
+    im:move_cursor(l, c)
   end
   self.drag_from = { from[1], from[2], im.text_changes,
     press = love.state.presses, model = im }
+  pin_after_scroll(self, self.drag_from, x, y, l, c)
   self:update_view()
 end
 
@@ -959,15 +974,10 @@ function UserInputController:mousereleased(
   --- the key card the moves are held back), changes nothing.
   if not from or not self:_drag_holds(from) then return end
   local last = from.last
-  if last then
-    local l, c = self:_point(x, y)
-    if l == last[1] and c == last[2] then
-      self.model:select_to(from[1], from[2], l, c, true)
-    end
-  end
-  -- Reveal neighboring rows after the gesture, so jitter cannot select
-  -- a newly revealed line under the same pointer position.
-  self.model:reveal_cursor()
+  if not last or at_scroll_pin(from, x, y) then return end
+  local l, c = self:_point(x, y)
+  if l ~= last[1] or c ~= last[2] then return end
+  self.model:select_to(from[1], from[2], l, c)
   self:update_view()
 end
 
@@ -999,15 +1009,18 @@ function UserInputController:mousemoved(x, y, dx, dy, touch)
     self.drag_from = nil
     return
   end
-  local l, c = self:_point(x, y)
   if not down then from.up = true end
+  if at_scroll_pin(from, x, y) then return end
+  from.pin_x, from.pin_y = nil, nil
+  local l, c = self:_point(x, y)
   if not l then
     from.last = nil
     return
   end
   from.last = { l, c }
   if not down then return end
-  self.model:select_to(from[1], from[2], l, c, true)
+  self.model:select_to(from[1], from[2], l, c)
+  pin_after_scroll(self, from, x, y, l, c)
   self:update_view()
 end
 
