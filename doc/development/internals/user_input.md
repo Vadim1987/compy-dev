@@ -448,11 +448,12 @@ leaves the editor; in the console with no run it does nothing), `ctrl+r`
 restarts a live program from its entry point (the predicate `program_live`
 Ctrl+Q's stop asks too; with none it does nothing, playback apart), `ctrl+t`
 quick-switches between run and edit, `ctrl+alt+p` / `ctrl+alt+shift+p` start and
-stop the profiler, bare `f10` cycles the FPS-overlay corner, and bare `f12`
-shows the screen's next mode in the console, idle, running or paused; in the
-editor, in playback and between a pause's request and the pause (`snapshot`) the
-gate takes it and shows no mode. `ctrl+escape` (quit) is the one reservation
-living on the release side, in `RESERVED.keyreleased`, not keypressed: it is
+stop the profiler, and bare `f10` cycles the FPS-overlay corner. In the console,
+idle, running or paused, `f12` shows the next view and `shift+f12` shows the
+previous one. In the editor, in playback and between a pause's request and the
+pause (`snapshot`) the gate consumes both chords without changing the view.
+`ctrl+escape` (quit) is the one reservation living on the release side,
+in `RESERVED.keyreleased`, not keypressed: it is
 decided at Escape's press, with Ctrl held then, and acts on Escape's release
 whatever is held by then (`owed`). The glyph of a reserved chord, which the
 device sends as text before or after the press (`Ctrl+R`'s `r`), reaches no

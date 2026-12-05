@@ -67,7 +67,7 @@ of it is one call there.
 | `base` | Opaque text over the full-color picture, with the terminal ground behind transparent pixels unless the program chose its own ground | Shown |
 | `text` | The output on its ground, no picture | Shown |
 | `combined` | The picture on its ground, then the output on a translucent ground, without cell backgrounds | Shown |
-| `picture` | The picture on the program's background colour, opaque, on the whole screen | No field; when F12 brings it up, the status line for 2 s (`picture`, `view>F12`, translucent ground) |
+| `picture` | The picture on the program's background colour, opaque, on the whole screen | No field; when F12 or Shift+F12 brings it up, the status line for 2 s (`picture`, `view>F12`, translucent ground) |
 
 In the combined mode the theme's `screen.combined.ground` is the opacity
 of the output's ground over the picture, and `screen.combined.text` that
@@ -90,7 +90,7 @@ What sets the mode:
 | Ctrl+Q with nothing live, the full picture showing | `text` (`ScreenModel:back`, the way any key goes) |
 | A program calls `compy.screen.show(mode)` | The chosen view, including after its first drawing |
 | A typed line calls `compy.screen.show(mode)` | The chosen view |
-| F12 in the console (`ScreenModel:step`) | the next of `base`, `picture`, `combined`, `text` |
+| F12 / Shift+F12 in the console (`ScreenModel:step`) | Next / previous in `base`, `picture`, `combined`, `text`, wrapping at either end |
 | A key or a button on an idle full picture (`ScreenModel:back`) | `text` |
 
 A drawing call is one of the program's `love.graphics` drawing

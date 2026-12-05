@@ -49,17 +49,16 @@ function ScreenModel:set(m)
   self.mode = m
 end
 
---- The next mode, in MODES' order and round again: the key that
---- steps through them. `banner` (default true) starts the timed
---- status line on stepping into the full picture; pass false
---- while a program is running.
---- @param banner boolean?
-function ScreenModel:step(banner)
+--- Step forward or backward through MODES, wrapping at either end.
+--- @param banner boolean? Start the picture banner unless false.
+--- @param direction integer? One step forward (1, default) or back (-1).
+function ScreenModel:step(banner, direction)
   local at = 1
   for i, m in ipairs(ScreenModel.MODES) do
     if m == self.mode then at = i end
   end
-  self:set(ScreenModel.MODES[at % #ScreenModel.MODES + 1])
+  local next_at = (at - 1 + (direction or 1)) % #ScreenModel.MODES + 1
+  self:set(ScreenModel.MODES[next_at])
   if self.mode == 'picture' and banner ~= false then
     self.banner = 'pending'
   end

@@ -926,11 +926,8 @@ project's route exists, so **a project cannot override one by naming it**, and
 the platform keeps the key for its whole press: your handlers, hooks and
 shortcuts see neither its press, its repeats nor its release.
 
-**A reservation is its modifier set exactly.** It does not extend to chords it
-does not name, so `ctrl+shift+escape` is yours to bind even though `ctrl+escape`
-is not, and `ctrl+shift+t` is yours even though `ctrl+t` is not. Adding a
-modifier to a reserved combo is a reliable way to get a nearby chord for
-yourself.
+**Each reservation matches its exact modifier set.** Your project can bind
+`ctrl+shift+escape` and `ctrl+shift+t`. The table lists all reserved chords.
 
 | Combo | What the platform does | When |
 |---|---|---|
@@ -941,19 +938,18 @@ yourself.
 | `ctrl+pause` | suspends the run of a program that runs or can still act, one with only key handlers included; the console and its field come back, and `continue()` resumes it as it was | development only |
 | `ctrl+alt+p` / `ctrl+alt+shift+p` | starts / stops the profiler | profiling builds |
 | `f10` | cycles the FPS overlay corner | profiling builds |
-| `f12` | cycles through base, picture, combined and text. A packaged build has no modes to show and still keeps the key from your project | always |
+| `f12` / `shift+f12` | next / previous view through base, picture, combined and text. A packaged build keeps both shortcuts from your project | always |
 
 "Development only" means the combo is inert in a packaged build, where the
 console it returns you to is not there to return to.
 
 A chord the table does not name is yours, `ctrl+s` among them, so `ctrl+s`
 can save. No key closes the project; the console's `close_project()` does.
-`f10` and `f12` are the reservations with no modifier at all: bare F10 is the
-platform's in a profiling build, bare F12 is reserved in both development and
-packaged playback (cycling the screen in the console), and either with any
-modifier is yours; AltGr is no modifier here.
+Other F12 chords reach your program, including Ctrl+F12 and Ctrl+Shift+F12.
+AltGr does not count as a modifier here.
 
-**The full picture.** F12 cycles through the four [screen views](../README.md#the-screen).
+**The full picture.** F12 cycles forward and Shift+F12 cycles backward through
+the four [screen views](../README.md#the-screen).
 While your program can act, it keeps its keys and clicks in picture view.
 When the console has the input, an ordinary key or button on the full
 picture returns to text and is consumed. The wheel leaves the picture up.
@@ -961,11 +957,8 @@ picture returns to text and is consumed. The wheel leaves the picture up.
 The function row shares its keys with the keyboard's Fn layer — Insert is
 Fn+F12, Scroll Lock is Fn+F10, and mute and the media keys are Fn+F5 through
 Fn+F8. F3, F4, F7 and F8 are the keyboard's own volume and brightness keys and
-never reach your project. F1, F2, F5, F6, F9, F10, F11 and F12 reach the IDE;
-bare F10 is reserved in profiling builds and bare F12 is reserved in both
-development and packaged playback (cycling the screen in the console), while
-either with a modifier is yours (`doc/development/keyboard.md` is the per-key
-availability table).
+never reach your project. F1, F2, F5, F6, F9, F10, F11 and F12 reach the IDE.
+See the [per-key availability table](development/keyboard.md).
 
 **F1 is the help key.** The console and the file editor show their key card
 while it is held, and a running program gets F1 itself, with no card over it:

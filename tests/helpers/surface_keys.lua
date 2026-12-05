@@ -44,11 +44,12 @@ function S.bound(keys, state)
       for _, c in ipairs(d.chords) do out[c] = d end
     end
   end
-  --- a reserved chord the editor's card has no words for does
-  --- nothing there (Ctrl+R since November 16); one with no card
-  --- at all is the gate's alone
+  --- A reservation with words on this surface belongs in its inventory.
+  --- One with no card at all is the gate's alone.
   for _, r in ipairs(Reserved) do
-    if r.editor or not r.card then out[r.chord] = r end
+    if r[keys.surface] or not r.card then
+      for _, c in ipairs(r.chords) do out[c] = r end
+    end
   end
   return out
 end

@@ -1659,6 +1659,11 @@ packaged build it does nothing. It acts once a press and consumes its press, rep
 as every reservation does. F12 with a modifier is the program's. With F10 it is the second
 reservation without a modifier.
 
+**0.6.1 amendment.** Shift+F12 is reserved alongside F12. It has the same
+scope and moves one view backward through base, picture, combined and text.
+The console key card lists the two directions together. Other F12 chords reach
+the program.
+
 **Owner ruling, 2026-08-16.** **Amends D-ASK-THE-DEVICE point 3**, which named this
 table, declined to commit to it, and required that if it were ever built it be
 "visibly a second, privileged table, structurally separate from a project's own".

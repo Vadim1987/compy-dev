@@ -1290,17 +1290,18 @@ Controller = {
       return found_ended(CC) and picture
     end
 
-    --- F12: the screen's next mode in the console, idle,
+    --- F12 and Shift+F12 step through the console views, idle,
     --- running or paused; the editor shows no mode, and
     --- playback no console. No banner while a program is running.
-    local function reserved_screen_mode()
+    local function reserved_screen_mode(chord)
       if playback or not screen then return end
       --- the editor shows no mode; between a pause's request and
       --- the pause (`snapshot`) a step would be the mode the
       --- pause saves for continue() (k1)
       local st = love.state.app_state
       if st == 'editor' or st == 'snapshot' then return end
-      screen:step(not Controller.program_owns_input())
+      local direction = chord == 'shift+f12' and -1 or 1
+      screen:step(not Controller.program_owns_input(), direction)
     end
 
     --- The full picture shows, and no program that can act
@@ -1506,8 +1507,10 @@ Controller = {
       -- which it does before love.load builds this gate
       if love.PROFILE or not r.profiling then
         local event = r.release and 'keyreleased' or 'keypressed'
-        RESERVED[event][r.chord] = assert(ACTS[r.name], r.name)
-        REPEATS[r.chord] = r.repeats == true
+        for _, chord in ipairs(r.chords) do
+          RESERVED[event][chord] = assert(ACTS[r.name], r.name)
+          REPEATS[chord] = r.repeats == true
+        end
       end
     end
 
@@ -1593,7 +1596,7 @@ Controller = {
           { act = reservation, again = REPEATS[chord] })
         if not reservation then return end
         if CC.editor then CC.editor:key_begins() end
-        reservation()
+        reservation(chord)
         if CC.editor then CC.editor:gate_key_done() end
         return
       end

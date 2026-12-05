@@ -40,10 +40,10 @@ Physical key delivery on Compy's built-in keyboard:
 | Next (Fn+F8)         | audionext   | ✓    |
 
 F3, F4, F7 and F8 are the keyboard's volume and brightness controls and do not
-reach the IDE. Bare F10 is reserved by the IDE in profiling builds, and bare
-F12 is reserved in both development and packaged playback (cycling the screen
-in the console); either with a modifier reaches the running program. F1, F2,
-F10 and F12 are verified on device; F5, F6, F9, F11 and Ctrl (`lctrl`) follow
-from the keyboard hardware capture, key layout and Android SDL mapping and have
-not been separately verified on physical presses in LÖVE. Other rows retain
-earlier key measurements.
+reach the IDE. The IDE reserves bare F10 in profiling builds and both F12 and
+Shift+F12 in development and packaged playback. The latter pair cycles the
+console views forward and back. Other F12 chords reach the running program.
+F1, F2, F10 and F12 are verified on device. F5, F6, F9, F11 and Ctrl
+(`lctrl`) follow from the keyboard hardware capture, key layout and Android SDL
+mapping. Physical LÖVE keypress checks for those keys are pending. Other rows
+retain earlier key measurements.

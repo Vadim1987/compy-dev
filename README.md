@@ -56,7 +56,7 @@ instead, and where the cursor is in the answer.
 | Exit application                                                  | <kbd>Ctrl</kbd>+<kbd>Esc</kbd>                |
 | Pause project                                                     | <kbd>Ctrl</kbd>+<kbd>Pause</kbd>              |
 | Toggle edit/run                                                   | <kbd>Ctrl</kbd>+<kbd>T</kbd>                  |
-| Show the screen's next mode: base, picture, combined, text (console)    | <kbd>F12</kbd>                                |
+| Next / previous console view | <kbd>F12</kbd> / <kbd>Shift</kbd>+<kbd>F12</kbd> |
 | **Console output**                                                |                                               |
 | Scroll the output a row (the field keeps its text)                | <kbd>Ctrl</kbd>+<kbd>⇧</kbd>/<kbd>Ctrl</kbd>+<kbd>⇩</kbd> |
 | Scroll the output a page of 15 rows                               | <kbd>PageUp</kbd>/<kbd>PageDown</kbd>         |
@@ -217,7 +217,8 @@ returns.
 ### The screen
 
 What you print goes to the console. What you draw goes onto a separate canvas.
-Press **F12** to cycle through four views.
+Press **F12** for the next view or **Shift+F12** for the previous one.
+From `base`, **Shift+F12** goes straight to `text`.
 
 | View | What you see |
 | --- | --- |
@@ -242,11 +243,11 @@ your program and call `stop()` when you want to leave.
 - `compy.screen.getMode()` returns the current view name.
 
 The console status line shows `base>F12`, `comb>F12` or `text>F12`.
-Pressing F12 to enter picture view while the console has the input shows
+Entering picture view with either shortcut while the console has the input shows
 `view>F12` for two seconds. Press an ordinary key or click to return
 to text. A running program keeps its keys and clicks in picture view.
-F12 changes the view while the console is idle, running or paused.
-It has no effect in the editor, in playback or while the key card is open.
+Both shortcuts work while the console is idle, running or paused. They are
+inactive in the editor, in playback and while the key card is open.
 
 - `example_projects()`
 

@@ -245,12 +245,12 @@ describe("the key card #editor", function()
       .. " the editor", function()
     for _, live in ipairs({ false, true }) do
       local now = group_of(KeyCard.console_cells(live))
-      assert.same("screen", now["F12"])
+      assert.same("next/prev view", now["F12/Shift+F12"])
     end
     for _, state in ipairs({ "browsing", "inserting", "replacing" }) do
       local now, other = group(state, false)
-      assert.is_nil(now["F12"])
-      assert.is_nil(other["F12"])
+      assert.is_nil(now["F12/Shift+F12"])
+      assert.is_nil(other["F12/Shift+F12"])
     end
   end)
 

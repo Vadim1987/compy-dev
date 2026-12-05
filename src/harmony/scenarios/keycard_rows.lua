@@ -438,7 +438,7 @@ local CONSOLE = {
   ['F1 (hold)'] = { 'this card', card_shows },
   ['Ctrl+Esc'] = { 'quit the IDE', quits },
   --- the screen's modes, round to text again
-  ['F12'] = { 'screen', function(wait)
+  ['F12/Shift+F12'] = { 'next/prev view', function(wait)
     local function mode() return P.cc().model.screen:get() end
     local before = mode()
     local next_mode = { base = 'picture', picture = 'combined',
@@ -449,6 +449,11 @@ local CONSOLE = {
       D.eq(mode(), expected, 'F12')
     end
     D.eq(mode(), before, 'F12 returns to the starting view')
+    for _ = 1, 4 do
+      local start = mode()
+      D.key(wait, 'S-f12')
+      D.eq(next_mode[mode()], start, 'Shift+F12 moves back one view')
+    end
   end },
   ['Ctrl+T'] = { 'to the editor', function(wait)
     D.key(wait, 'C-t')

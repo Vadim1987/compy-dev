@@ -26,11 +26,12 @@ Project-author guide: `doc/input_api.md`.
 - **F12 cycles through four views.** The console starts in `base`,
   with its text over the full-color picture. Press F12 for the picture
   alone, again for text over the dimmed picture, again for text alone,
-  and once more to return to base. The status line shows `base>F12`,
-  `comb>F12` or `text>F12`. When you enter picture view with F12 at
+  and once more to return to base. Shift+F12 goes back one view, so from
+  base you can go directly to text. The status line shows `base>F12`,
+  `comb>F12` or `text>F12`. When you enter picture view with either shortcut at
   the prompt, `view>F12` appears for two seconds. An ordinary key or a
   click there returns to text. A running program keeps its keys and clicks
-  in picture view. F12 with a modifier still reaches the program.
+  in picture view. Other F12 chords reach the program.
 - **A simple way to ask a question — `compy.ask`.** `compy.ask(prompt, …)` asks,
   `compy.on_answer(text)` receives the answer (or `nil` on Escape),
   `compy.on_key(...)`'s return value decides who consumes a key, and `compy.unask()`
