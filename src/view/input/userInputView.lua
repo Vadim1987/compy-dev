@@ -257,20 +257,19 @@ function UserInputView:render_input(input, status, time)
     local ch = self:row_y(vcl)
     local x_offset = acc - (yi - 1) * w
 
+    local x = x_offset * fw
+    local selecting = input.selection and input.selection.fin
+    local width = selecting and math.min(4, fw) or fw
     gfx.push('all')
     gfx.setColor(cf_colors.input.cursor)
-    if input.selection and input.selection.fin then
-      gfx.rectangle('fill', x_offset * fw, ch, 2, fh)
-    else
-      --- a block on the cursor's cell, the character under
-      --- it in the text's colour, so that it stays readable
-      local x = x_offset * fw
-      gfx.rectangle('fill', x, ch, fw, fh)
-      local under = string.usub(text[cl] or '', cc, cc)
-      if string.is_non_empty_string(under) then
-        gfx.setColor(colors.fg)
-        gfx.print(under, x, ch)
-      end
+    gfx.rectangle('fill', x, ch, width, fh)
+    local under = string.usub(text[cl] or '', cc, cc)
+    if string.is_non_empty_string(under) then
+      -- Repaint only the glyph strokes inside the caret. The rest of a
+      -- selected or syntax-colored cell keeps its existing colors.
+      if selecting then gfx.setScissor(x, ch, width, fh) end
+      gfx.setColor(colors.fg)
+      gfx.print(under, x, ch)
     end
     gfx.pop()
   end

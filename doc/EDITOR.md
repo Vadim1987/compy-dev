@@ -55,8 +55,8 @@
   and the second brings the selection back. Every other key keeps
   its meaning: a plain arrow clears the selection and moves as
   it always does, and <kbd>Escape</kbd> drops the edit. Beside a
-  selection the cursor is a thin bar at the left edge of its
-  cell, so that a selected character it stands on stays seen;
+  selection the cursor is a four-pixel bar inside the left edge of its
+  cell. The character remains readable through it;
   without one it is the block. Nothing copies or
   pastes: <kbd>Ctrl</kbd>+<kbd>Insert</kbd>,
   <kbd>Ctrl</kbd>+<kbd>Delete</kbd> and

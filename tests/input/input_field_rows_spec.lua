@@ -70,7 +70,7 @@ local function cursor_row(s)
   local row
   for _, e in ipairs(s.field_log) do
     local own = e.colour and C.is(e.colour, colour, 1)
-    local shape = e.w == c.fw or e.w == 2
+    local shape = e.w == c.fw or e.w == 4
     if e.fill and own and shape and e.h == c.fh then
       row = (e.y - top) / c.fh + 1
     end

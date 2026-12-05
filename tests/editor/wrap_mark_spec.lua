@@ -312,17 +312,32 @@ describe("a wrapped line's marks #editor", function()
       model:start_selection(1, 4)
       model:move_cursor(1, 3, 'keep')
       model:end_selection(1, 3)
-      local log = K.screen().field_log
       local fw, fh = view_cfg().fw, view_cfg().fh
       local cursor = view_cfg().colors.input.cursor
-      local block, bar = false, false
+      local gfx = love.graphics
+      local original = gfx.setScissor
+      local clipped
+      gfx.setScissor = function(x, y, w, h)
+        if x == 2 * fw and y == first() then clipped = { w, h } end
+        return original(x, y, w, h)
+      end
+      local ok, screen = pcall(K.screen)
+      gfx.setScissor = original
+      assert(ok, screen)
+      assert.same({ 4, fh }, clipped)
+      local log = screen.field_log
+      local block, bar, repainted = false, false, false
       for _, e in ipairs(log) do
         if e.fill and e.colour[1] == cursor[1]
             and e.colour[2] == cursor[2] and e.y >= first() then
           if e.w == fw and e.h == fh then block = true end
-          if e.w < fw and e.x == 2 * fw then bar = true end
+          if e.w == 4 and e.h == fh and e.x == 2 * fw then bar = true end
+        end
+        if bar and e.text == "c" and e.x == 2 * fw and e.y == first() then
+          repainted = true
         end
       end
+      assert.is_true(repainted)
       assert.is_false(block)
       assert.is_true(bar)
       local cells = 0
@@ -345,7 +360,7 @@ describe("a wrapped line's marks #editor", function()
       for _, e in ipairs(log) do
         if e.fill and e.colour[1] == cursor[1]
             and e.colour[2] == cursor[2] and e.y >= first()
-            and e.w == 2 and e.h == fh and e.x == 0 and e.y == first() + fh then
+            and e.w == 4 and e.h == fh and e.x == 0 and e.y == first() + fh then
           bar = true
         end
         assert.is_true(e.text ~= "|", "a glyph bar")
