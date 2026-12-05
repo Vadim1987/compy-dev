@@ -1882,6 +1882,7 @@ local get_compy_namespace = function(terminal, with_input,
   local ns = {
     terminal = get_compy_terminal(terminal, cc),
     audio = compy_audio,
+    camera = { newPhoto = require("util.camera") },
     graphics = cc and drawing_graphics(cc) or compy_graphics,
     screen = cc and screen_api(cc) or nil,
     fonts = CompyFonts(),

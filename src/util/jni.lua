@@ -63,7 +63,8 @@ struct JNIFns {
                                    uint8_t* copy);        /* 169 */
   void  (*ReleaseStringUTFChars)(void* env, void* js,
                                  const char* chars);      /* 170 */
-  void* _pad171[5];                                   /* 171-175 */
+  int32_t (*GetArrayLength)(void* env, void* array);       /* 171 */
+  void* _pad172[4];                                     /* 172-175 */
   void* (*NewByteArray)(void* env, int32_t len);          /* 176 */
   void* _pad177[23];                                  /* 177-199 */
   void  (*GetByteArrayRegion)(void* env, void* arr,
@@ -91,7 +92,7 @@ function jniSelfCheck()
     CallVoidMethodA = 63, GetStaticMethodID = 113,
     CallStaticObjectMethodA = 116, NewStringUTF = 167,
     GetStringUTFChars = 169, ReleaseStringUTFChars = 170,
-    NewByteArray = 176, GetByteArrayRegion = 200,
+    GetArrayLength = 171, NewByteArray = 176, GetByteArrayRegion = 200,
     SetByteArrayRegion = 208,
   }
   for name, index in pairs(spots) do
