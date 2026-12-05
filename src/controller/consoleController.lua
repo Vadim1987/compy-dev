@@ -1897,8 +1897,8 @@ local get_compy_namespace = function(terminal, with_input,
     terminal = get_compy_terminal(terminal, cc),
     audio = compy_audio,
     camera = { newPhoto = function()
-      return require("util.camera")(function()
-        if cc then cc.camera_shortcut = true end
+      return require("util.camera")(function(key)
+        if cc then cc.camera_shortcut = key end
         error(End.ENDED, 0)
       end)
     end },

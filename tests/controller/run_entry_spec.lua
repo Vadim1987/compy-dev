@@ -294,18 +294,16 @@ describe("run's second entry point #console", function()
 end)
 
 describe("a shortcut during a top-level camera call #console", function()
-  local original, attempts
+  local original, attempts, key
   before_each(function()
     original = package.loaded["util.camera"]
     attempts = 0
     package.loaded["util.camera"] = function(interrupt)
       attempts = attempts + 1
-      if attempts == 1 then interrupt() end
+      if attempts == 1 then interrupt(key) end
     end
     reset({ ["main.lua"] = "function compy.before_exit() compy.camera.newPhoto() end\n"
       .. "compy.camera.newPhoto()\nfunction love.update() end\n" })
-    run("run()")
-    assert.same(1, attempts)
   end)
 
   after_each(function()
@@ -314,13 +312,19 @@ describe("a shortcut during a top-level camera call #console", function()
   end)
 
   it("runs the exit hook before stopping with Ctrl+Q", function()
-    K.keys("lctrl", "q")
+    key = "q"
+    run("run()")
+    assert.same(1, attempts)
+    K.keys("q")
     assert.same(2, attempts)
     assert.is_false(K.cc.run_live)
   end)
 
   it("runs the exit hook and restarts the entry with Ctrl+R", function()
-    K.keys("lctrl", "r")
+    key = "r"
+    run("run()")
+    assert.same(1, attempts)
+    K.keys("r")
     K.frame()
     assert.same(3, attempts)
     assert.same("running", K.app_state())

@@ -332,7 +332,7 @@ local owed_releases = { }
 --- @param CC ConsoleController
 --- @return boolean found
 local function found_ended(CC)
-  if route_owner == 'console' then return false end
+  if route_owner == 'console' or CC.camera_shortcut then return false end
   local st = love.state.app_state
   if st == 'inspect' or st == 'snapshot' then return false end
   if can_act(Controller.project_input.compy_input) then
@@ -1499,8 +1499,15 @@ Controller = {
       -- either. A repeat goes on only for a key whose press did,
       -- and not under the card. Ctrl+Escape acts on its release,
       -- which is never held back: the way out that always works.
+      local chord = combo_string(k)
+      if not isr and CC.camera_shortcut == k then
+        -- Android recorded Ctrl at key-down. It may be up by the time
+        -- SDL drains the events queued while Lua was taking the photo.
+        chord = 'ctrl+' .. k
+        CC.camera_shortcut = false
+      end
       if not isr then
-        owed[k] = RESERVED.keyreleased[combo_string(k)]
+        owed[k] = RESERVED.keyreleased[chord]
       end
       -- On Compy the character can discover the end before its key.
       -- Give the matching press the same receiver as a key-first event.
@@ -1516,7 +1523,6 @@ Controller = {
       end
       local card = CC:card_shows()
       local to = receivers.key[k]
-      local chord = combo_string(k)
       local reservation = RESERVED.keypressed[chord]
       if isr then
         if card or not to then return end

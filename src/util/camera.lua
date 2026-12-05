@@ -22,13 +22,13 @@ return function(interrupt)
   jniCheck(env, 'compyCameraPhoto')
   if bytes == nil then error("The camera could not take a photo. Try again.", 2) end
   local size = env[0].GetArrayLength(env, bytes)
-  if size == 0 then
+  if size <= 6 then
+    local key = jniReadBytes(env, bytes, size)
     jniDropLocal(env, bytes)
-    return interrupt()
-  end
-  if size == 1 then
-    jniDropLocal(env, bytes)
-    error("Compy IDE needs camera access. Ask the person who set up this Compy to allow it.", 2)
+    if key == '\0' then
+      error("Compy IDE needs camera access. Ask the person who set up this Compy to allow it.", 2)
+    end
+    return interrupt(key)
   end
   local jpeg = jniReadBytes(env, bytes, size)
   jniDropLocal(env, bytes)
