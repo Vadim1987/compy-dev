@@ -9,12 +9,12 @@ canvas. The screen selects which records to show.
 **Once, or on events.** Code calls `gfx.*` at its top level, in a
 handler, or in `love.update`. What it draws stays on the canvas, since
 nothing clears the canvas between frames. Example: `src/examples/sine`
-plots its curve once and waits for a keypress.
+plots its curve once and waits for Escape.
 
 **Each frame.** The program defines `love.draw`. The IDE's own
 `love.draw` calls it each frame onto the canvas, after clearing the
-canvas to the program's background colour with the transform at its
-origin, as `love.run` clears the screen before a LÖVE program's draw.
+canvas to the chosen background color (transparent by default) with the
+transform at its origin, as `love.run` clears the screen before a LÖVE program's draw.
 The canvas then holds the last frame drawn.
 
 Either way, every line of program code and every typed line runs with

@@ -295,8 +295,8 @@ describe("the screen modes' keys #canvas", function()
         assert.same("b", K.console_draft())
       end)
 
-    it("goes back to text from a program's first drawing and from"
-      .. " F12's picture, past combined", function()
+    it("returns to text from a restored idle picture and from"
+      .. " a picture selected with F12", function()
         K.reset({ ["main.lua"] = DRAWS_ONCE })
         K.cc.model.screen:set("picture")
         K.cc:run_project(K.PROJECT)
@@ -358,9 +358,23 @@ describe("the screen modes' keys #canvas", function()
           assert.same("base", mode())
           assert.is_false(K.cc.run_live == true)
           assert.same(0, seen_end)
-          assert.same(name == "key" and "a" or "", K.console_draft())
+          assert.same("", K.console_draft())
         end)
     end
+
+    it("keeps the restored picture when a key first discovers the end",
+      function()
+        K.reset({ ["main.lua"] = GOES })
+        K.cc.model.screen:set("picture")
+        K.cc:run_project(K.PROJECT)
+        F.session.mousepressed(10, 10, 1, false, 1)
+        F.session.mousereleased(10, 10, 1, false, 1)
+        K.type("a")
+        assert.same("picture", mode())
+        assert.same("", K.console_draft())
+        K.type("b")
+        assert.same("text", mode())
+      end)
 
     --- k4's finding, as a class: every event finds a run that
     --- can act no more ended before anything takes it, a reserved
@@ -430,7 +444,7 @@ describe("the screen modes' keys #canvas", function()
           ["F1"] = { hold = "f1",
             done = function()
               assert.same("base", mode())
-              assert.is_true(K.cc:card_shows())
+              assert.is_false(K.cc:card_shows())
             end,
             live = function()
               assert.is_false(K.cc:card_shows())
@@ -839,9 +853,9 @@ describe("the screen modes' keys #canvas", function()
     --- there is, and no key shows a console
     it("does nothing in playback", function()
       K.reset({ ["main.lua"] = DRAWS_ONCE })
-      K.cc.model.screen:set("picture")
       local Session = require("tests.helpers.input_session")
       K.cc.cfg.mode = "play"
+      K.cc.model.screen = ConsoleModel(K.cc.cfg).screen
       F.session = Session.new(K.cc)
       finally(function()
         K.cc.cfg.mode = "dev"

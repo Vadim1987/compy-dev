@@ -29,6 +29,8 @@ end
 
 gfx.points(points)
 
-function love.keypressed()
-  stop()
+function love.keypressed(key)
+  if key == "escape" then
+    stop()
+  end
 end

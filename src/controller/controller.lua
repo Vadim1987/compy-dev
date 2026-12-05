@@ -333,7 +333,8 @@ local owed_releases = { }
 --- @return boolean found
 local function found_ended(CC)
   if route_owner == 'console' then return false end
-  if love.state.app_state == 'inspect' then return false end
+  local st = love.state.app_state
+  if st == 'inspect' or st == 'snapshot' then return false end
   if can_act(Controller.project_input.compy_input) then
     return false
   end
@@ -466,6 +467,8 @@ local function hook_draw(userlove)
   end
 end
 
+local TRANSPARENT = { 0, 0, 0, 0 }
+
 --- The program's frame, on its canvas: cleared first to the
 --- ground the program chose (CanvasModel:get_background, which
 --- a choice in love.draw reaches though the frame's state is
@@ -486,7 +489,7 @@ local function draw_program(CC)
     gfx.push('all')
     gfx.origin()
     --- the canvas holds premultiplied colour (round c3)
-    local r, g, b, a = unpack(CC.model.output:get_background())
+    local r, g, b, a = unpack(CC.model.output:get_background(TRANSPARENT))
     gfx.clear(r * a, g * a, b * a, a)
     wrap(udr, CC)
   end)
@@ -1281,7 +1284,8 @@ Controller = {
     --- found ended (found_ended) before anything takes the event
     --- (k4). The stop restores the pre-run view.
     local function enter()
-      found_ended(CC)
+      local picture = not playback and screen and screen:get() == 'picture'
+      return found_ended(CC) and picture
     end
 
     --- F12: the screen's next mode in the console, idle,
@@ -1484,7 +1488,7 @@ Controller = {
     end
 
     local function handle_keypressed(k, sc, isr)
-      enter()
+      local ended_picture = enter()
       --- a key press shows the text cursor (H-NFR4.4)
       Blink.restart()
       -- While a key card shows, in the editor or the console,
@@ -1531,12 +1535,12 @@ Controller = {
       elseif card and k ~= KeyCard.KEY then
         hold_press('key', k)
         return
-      elseif picture_only() and not Key.is_lone(k)
+      elseif (ended_picture or picture_only()) and not Key.is_lone(k)
           and reservation ~= reserved_screen_mode then
         -- back from the full picture: the key is the IDE's for
         -- its whole press, and a reserved chord acts as well
         -- (F12 cycles the modes)
-        screen:back()
+        if not ended_picture then screen:back() end
         swallow_for = own_char(k)
         hold_press('key', k,
           { act = reservation, again = REPEATS[chord], back = true })
@@ -1601,7 +1605,7 @@ Controller = {
     end)
 
     handlers.textinput = function(t)
-      enter()
+      local ended_picture = enter()
       --- bytes that are no UTF-8 are no text. For an Alt chord
       --- that has no character a Compy sends c0 80, an overlong
       --- NUL, and a program that drew it would stop on it.
@@ -1609,7 +1613,7 @@ Controller = {
       Blink.restart()
       if not love.textinput then return end
       if CC:card_shows() then return end
-      if picture_only() then return end
+      if ended_picture or picture_only() then return end
       if swallow_for and t:lower() == swallow_for then return end
       if Key.chord_text(t) then
         if RESERVED.keypressed[combo_string(t)] then return end
@@ -1662,7 +1666,7 @@ Controller = {
     -- the slot. Under a project run that is the project
     -- route's chain; otherwise the console's own handler.
     handlers.mousepressed = function(x, y, btn, touch, presses)
-      enter()
+      local ended_picture = enter()
       Blink.restart()
       --- every press of the primary button counted, whoever takes
       --- it (UserInputController: a release a drag's field gets is
@@ -1676,8 +1680,8 @@ Controller = {
       end
       --- a button goes back from the full picture, as a key
       --- does, and its release goes nowhere either
-      if picture_only() then
-        screen:back()
+      if ended_picture or picture_only() then
+        if not ended_picture then screen:back() end
         hold_press('button', btn)
         back_buttons[btn] = true
         return
@@ -1773,13 +1777,13 @@ Controller = {
     --- @param dy number?
     --- @param pressure number?
     handlers.touchpressed = function(id, x, y, dx, dy, pressure)
-      enter()
+      local ended_picture = enter()
       if CC:card_shows() then
         hold_press('touch', id)
         return
       end
-      if picture_only() then
-        screen:back()
+      if ended_picture or picture_only() then
+        if not ended_picture then screen:back() end
         hold_press('touch', id)
         return
       end

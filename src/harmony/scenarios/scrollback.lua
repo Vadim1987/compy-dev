@@ -27,29 +27,23 @@ local function output() return P.cc().model.output end
 
 local function rows() return output().terminal.height end
 
---- `c` blended over `under` at opacity `a`
-local function over(under, c, a)
-  return {
-    under[1] * (1 - a) + c[1] * a,
-    under[2] * (1 - a) + c[2] * a,
-    under[3] * (1 - a) + c[3] * a,
-  }
-end
-
 local function is(c, want, what)
   assert(P.near(c, want), string.format('%s: %s, the theme makes %s',
     what, P.show(c), P.show(want)))
 end
 
---- whether the output's row `r` carries the cue's mark: its
---- last cell is the mark's box with the mark on it
-local function cue_at(img, r)
-  local t, v = theme(), view()
-  local cue = t.editor.cue
-  local box = over(t.terminal.bg, cue.box, cue.box_alpha)
-  local bg, fg = P.cell(img, v.drawableChars, r, top())
-  return P.near(bg, box)
-      and P.near(fg, over(box, cue.mark, cue.mark_alpha))
+--- The outermost band changes a blank cell at a cut edge. The center
+--- of the row stays clear of the indicator. Sample the outer corner
+--- of the last cell, away from the text.
+local function cue_at(img, row)
+  local v = view()
+  local x = (v.drawableChars - 1) * v.fw + 1
+  local y = top() + (row - 1) * v.fh
+  if row > 1 then y = y + v.fh - 1 end
+  local r, g, b = img:getPixel(x, y)
+  local bg = theme().terminal.bg
+  return math.max(math.abs(r - bg[1]), math.abs(g - bg[2]),
+    math.abs(b - bg[3])) > 3 / 255
 end
 
 --- the cue on the top edge and on the bottom edge, as drawn
@@ -67,6 +61,7 @@ local function settle(wait) wait(1) end
 
 scenario('views', function(wait)
   wait(.1)
+  D.enter(wait, 'compy.screen.show("text")')
   D.key(wait, 'C-l')
   D.enter(wait, "for i = 1, 60 do print('line ' .. i) end")
   settle(wait)
@@ -106,6 +101,13 @@ scenario('views', function(wait)
   assert(not output():is_scrolled(), 'Ctrl+PgDn: the screen at rest')
   D.eq(P.console_draft(), 'x = 1', 'the draft stays')
   D.key(wait, 'escape')
+  D.key(wait, 'C-l')
+  D.enter(wait, "for i = 1, 45 do print() end print('last')")
+  settle(wait)
+  D.key(wait, 'pageup')
+  local blank = P.capture(wait)
+  same(cues(blank), { true, true }, 'cues at empty edges')
+  D.key(wait, 'end')
   hm_done()
 end)
 

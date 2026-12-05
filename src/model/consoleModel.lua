@@ -24,7 +24,7 @@ ConsoleModel = class.create(function(cfg)
     input    = UserInputModel(cfg, LuaEval(), console_label),
     editor   = EditorModel(cfg),
     output   = CanvasModel(cfg),
-    screen   = ScreenModel(),
+    screen   = ScreenModel(cfg.mode == 'play' and 'picture' or 'base'),
     projects = ProjectService(),
     cfg      = cfg
   }

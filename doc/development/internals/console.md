@@ -407,8 +407,8 @@ the file it runs from and "running" in yellow (see "The Output and Its Kept
 Rows" and "The status line's colours and words" above). A program that wants
 typing shows its own field, drawn over the console's. A program that can do none
 of these has ended at its last line: the first event after that releases the
-route (`release_keyboard_route`) and goes to the console, whose field shows
-again in a view with text. A pause gives the input and the field back to
+route (`release_keyboard_route`) and restores the pre-run view. An input event
+that finds the program ended in picture view is consumed. A pause gives the input and the field back to
 the console, and `continue()` gives them back to the program. The predicate is
 asked as each event comes, before the program's chain; the hook table is the one
 record of a program's own handlers (they are seeded there when the run begins).

@@ -226,11 +226,11 @@ Press **F12** to cycle through four views.
 | `combined` | The console text over the dimmed picture. |
 | `text` | The console text alone. |
 
-A run starts in text view. Its first drawing call shows the picture unless
-the program has already chosen a view. Drawing at the prompt in text view
-switches to base. A pause shows combined if the program has drawn and text otherwise. This
-also applies when an error in a handler pauses the program.
-`continue()` brings back the view from before the pause.
+A run starts in text view. Its first drawing call on the program canvas shows
+the picture unless the program has already chosen a view. Drawing at the prompt
+in text view switches to base. A pause shows combined if the program has drawn
+and text otherwise. This also applies when an error in a handler pauses the
+program. `continue()` brings back the view from before the pause.
 
 When the run ends, the screen returns to the view you had before you ran
 the program. The picture stays on the canvas until the next run or

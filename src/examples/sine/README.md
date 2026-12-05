@@ -1,7 +1,7 @@
 ### Sinewave
 
 This project demonstrates the basics of drawing on the screen.
-The end result is a display of coordinate system axes and a sine wave.
+The graph shows coordinate axes and a sine wave. Press Escape to leave it.
 
 #### Drawing
 

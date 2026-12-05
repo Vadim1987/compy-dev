@@ -23,15 +23,14 @@ Project-author guide: `doc/input_api.md`.
   byte 4, which ends a radio link and stops the calling that tries to bring a lost one
   back, as the board's `lost; calling again, Ctrl+D stops.` says. Their letters are not
   typed. The terminal sent neither before.
-- **F12 shows the screen's next mode.** In the console, whether a program runs, is
-  paused or none is, F12 steps through the text, the text over the picture and the picture;
-  the status line names `text>F12` or `comb>F12`, shows `picture` and `view>F12` for two
-  seconds over a dimmed band when F12 brings the full picture up, and the console's key card
-  lists F12. On the
-  full picture, while no program that can act runs, any key or mouse button goes back to the
-  text and types or clicks nothing; a program that can act keeps its keys there,
-  and F12 is the way back. A pause with a picture says `F12 shows the picture`. A program no
-  longer gets a bare F12; F12 with a modifier is still its own.
+- **F12 cycles through four views.** The console starts in `base`,
+  with its text over the full-color picture. Press F12 for the picture
+  alone, again for text over the dimmed picture, again for text alone,
+  and once more to return to base. The status line shows `base>F12`,
+  `comb>F12` or `text>F12`. When you enter picture view with F12 at
+  the prompt, `view>F12` appears for two seconds. An ordinary key or a
+  click there returns to text. A running program keeps its keys and clicks
+  in picture view. F12 with a modifier still reaches the program.
 - **A simple way to ask a question — `compy.ask`.** `compy.ask(prompt, …)` asks,
   `compy.on_answer(text)` receives the answer (or `nil` on Escape),
   `compy.on_key(...)`'s return value decides who consumes a key, and `compy.unask()`
@@ -52,16 +51,17 @@ Project-author guide: `doc/input_api.md`.
 
 ### Changed
 
-- **A program's picture is kept apart from the console's text.** What a program prints
-  goes to the console's text and what it draws to its picture, and the screen shows the
-  text, the text over the picture, or the picture alone. A run starts with the text; its
-  first drawing shows its picture, whole; a line typed in the console that draws shows the
-  text over the picture. A pause shows the text, and `continue()` brings back what showed
-  before. A stop shows the text and keeps the picture, which the next run and `reset()`
-  clear. A program's `love.draw` draws on its picture each frame, and its
-  `love.graphics.setCanvas()` with no canvas draws there too.
-  `compy.screen.show("text" | "combined" | "picture")` shows one of them, and
-  `compy.screen.getMode()` says which shows.
+- **A program's picture is kept apart from the console's text.** A run
+  starts in text view. Its first drawing shows the full picture unless
+  the program has already chosen a view. Drawing from the prompt in
+  text view switches to base. Pausing shows the debugger over the dimmed
+  picture if the program has drawn, and text otherwise. `continue()`
+  restores the view from before the pause. Every exit restores the view
+  from before the run. The next run and `reset()` clear the canvas.
+  A program's `love.draw` draws on the canvas each frame, and
+  `love.graphics.setCanvas()` returns drawing to it.
+  `compy.screen.show(mode)` selects `"base"`, `"picture"`, `"combined"`
+  or `"text"`. `compy.screen.getMode()` returns the current view.
 - **In the console's output a character wider than its cell shows whole.** The next
   cell's background used to cut it at the cell's right edge. A block or a box line now
   keeps the faint pixel it has at each side, and an arrow or a CJK character runs a few
@@ -269,7 +269,7 @@ Project-author guide: `doc/input_api.md`.
   now says so in orange: "Unfinished code: type the rest, then press Enter." A
   pause's message, from `pause("text")` or Ctrl+Pause's "BREAK into program",
   prints on a line of its own in the output in the refusal's burnt orange, with
-  "(F12 shows the picture)" after it when the program drew; the band is left to
+  "(F12 changes view)" after it when the program drew; the band is left to
   the field and a program's notice. A program's own input field shows its errors
   as before. `run()` while a project is paused now says "A project is already
   running: Ctrl+Q stops it." in the output, where before its message was cleared
@@ -297,8 +297,8 @@ Project-author guide: `doc/input_api.md`.
 - **A program that ends by itself is stopped.** When its code has run to the end and nothing
   of it can act any more (no `love.update` or `love.draw`, no handler, hook or shortcut, no
   input field showing, no serial handler), it gets the same flush as `stop()`: its variables
-  and functions go, `compy.before_exit` runs, and a sound it started plays out. A program
-  that drew leaves its picture on show. To keep what a file defines, run it with
+  and functions go, `compy.before_exit` runs, and a sound it started plays out.
+  The canvas keeps the last drawing. To keep what a file defines, run it with
   `dofile("main.lua")`.
 - **Pass values to a program with `run`.** After
   `run(nil, "emulate.lua", "blink.lua")`, the program can read `args[1]`

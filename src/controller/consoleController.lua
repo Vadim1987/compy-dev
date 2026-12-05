@@ -926,6 +926,12 @@ local compy_graphics = {
   shape2d = require("util.graphics.shape2d")
 }
 
+--- Whether this call comes from the live program. A typed command may
+--- call into program code, e.g. continue() delivering an owed release.
+local function program_call(cc)
+  return cc.run_live and (not cc.typing or cc.typing < End.user)
+end
+
 --- compy.screen for a program or a typed line: what the screen
 --- shows of the console's text and the program's picture
 --- (model/screenModel.lua). The maintainer ruled the shape
@@ -944,7 +950,11 @@ local function screen_api(cc)
           .. ', not ' .. (type(m) == 'string'
             and string.format('%q', m) or tostring(m)), 2)
       end
-      cc.model.screen:choose(m)
+      if program_call(cc) then
+        cc.model.screen:choose(m)
+      else
+        cc.model.screen:set(m)
+      end
     end,
     --- @return ScreenMode
     getMode = function()
@@ -2900,8 +2910,7 @@ function ConsoleController:flush_program_state(call_exit)
   -- built as if accepted on November 17, 2026); a run's start
   -- and reset() clear it. The ground the program chose goes
   -- with the graphics state below; the canvas has kept it as the
-  -- program set it (setBackgroundColor, prepare_project_env). The
-  -- console shows.
+  -- program set it (setBackgroundColor, prepare_project_env).
   self.model.screen:ended()
   --- the IDE draws on from here: under the program's scissor,
   --- colour or wireframe its key card and editor came out
@@ -3570,7 +3579,7 @@ function ConsoleController:drew()
   local output, screen = self.model.output, self.model.screen
   --- the typed line's own code, not a program's handler it ran
   --- (an owed release at continue(): round c4)
-  local typed = self.typing and End.user <= self.typing
+  local typed = not program_call(self)
   if not typed and screen.drew then return end
   if gfx.getCanvas() ~= output.canvas then return end
   output.drawn = true

@@ -941,7 +941,7 @@ yourself.
 | `ctrl+pause` | suspends the run of a program that runs or can still act, one with only key handlers included; the console and its field come back, and `continue()` resumes it as it was | development only |
 | `ctrl+alt+p` / `ctrl+alt+shift+p` | starts / stops the profiler | profiling builds |
 | `f10` | cycles the FPS overlay corner | profiling builds |
-| `f12` | shows the screen's next mode: text, combined, the picture. A packaged build has no modes to show and still keeps the key from your project | always |
+| `f12` | cycles through base, picture, combined and text. A packaged build has no modes to show and still keeps the key from your project | always |
 
 "Development only" means the combo is inert in a packaged build, where the
 console it returns you to is not there to return to.
@@ -953,14 +953,10 @@ platform's in a profiling build, bare F12 is reserved in both development and
 packaged playback (cycling the screen in the console), and either with any
 modifier is yours; AltGr is no modifier here.
 
-**The full picture.** While your program draws, the IDE shows its picture on
-the whole screen, and F12 steps through the text, the text over the picture and
-the picture. While your program can still act, it keeps every key and click in
-any of them, and F12 is how a person leaves its picture. Once nothing that can
-act runs (the program stopped, paused, or ended at its last line), any key or
-mouse button pressed on the full picture goes back to the console's text and
-goes nowhere else: no handler, hook or field sees its press, repeats, release or
-text, and the wheel, a move and text with no key do nothing there.
+**The full picture.** F12 cycles through the four [screen views](../README.md#the-screen).
+While your program can act, it keeps its keys and clicks in picture view.
+When the console has the input, an ordinary key or button on the full
+picture returns to text and is consumed. The wheel leaves the picture up.
 
 The function row shares its keys with the keyboard's Fn layer — Insert is
 Fn+F12, Scroll Lock is Fn+F10, and mute and the media keys are Fn+F5 through

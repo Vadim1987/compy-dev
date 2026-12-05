@@ -9,9 +9,9 @@ local class = require('util.class')
 --- @field switched boolean --- this run has shown its picture, or
 --- chosen its mode
 --- @field banner (number|'pending')? --- seconds left on the F12 banner
-ScreenModel = class.create(function()
+ScreenModel = class.create(function(mode)
   return {
-    mode = 'base',
+    mode = mode or 'base',
     drew = false,
     paused = nil,
     switched = false,
@@ -92,7 +92,7 @@ function ScreenModel:back()
   self:set('text')
 end
 
---- A program or a typed line chose `m` (compy.screen.show): it
+--- The program chose `m` (compy.screen.show): it
 --- holds against the run's first drawing
 --- @param m ScreenMode
 function ScreenModel:choose(m)
