@@ -130,6 +130,7 @@ function jniCheck(env, stage)
   local exc = env[0].ExceptionOccurred(env)
   if exc ~= nil then
     env[0].ExceptionClear(env)
+    env[0].DeleteLocalRef(env, exc)
     error('java exception at ' .. stage)
   end
 end

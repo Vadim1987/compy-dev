@@ -234,7 +234,7 @@ local function run_user_code(f, cc, project_path)
     --- here, no error, and is made once it has returned
     --- (util.program_end): the run is still the one that began
     ok, call_err = End.call(f)
-    if project_path and ok then
+    if project_path and ok and not cc.camera_shortcut then
       if love.PROFILE then
         love.PROFILE.frame = 0
         love.PROFILE.report = {}
@@ -766,7 +766,11 @@ function ConsoleController:_run_project(name, stopped, entry, launch_args)
       gfx.setFont(self.cfg.view.font)
       --- a stop or a run the first lines ask for is made after
       --- this one has finished starting (util.program_end)
+      self.camera_shortcut = false
       local rok, run_err = run_user_code(f, self, path)
+      -- Android has already forwarded the shortcut to SDL. Keep this run
+      -- and its entry point live for the IDE's normal keyboard dispatch.
+      if rok and self.camera_shortcut then return end
       if not rok then
         -- Top-level code raised, so the route was never
         -- connected. Release, then take down any widget the
@@ -1892,7 +1896,12 @@ local get_compy_namespace = function(terminal, with_input,
   local ns = {
     terminal = get_compy_terminal(terminal, cc),
     audio = compy_audio,
-    camera = { newPhoto = require("util.camera") },
+    camera = { newPhoto = function()
+      return require("util.camera")(function()
+        if cc then cc.camera_shortcut = true end
+        error(End.ENDED, 0)
+      end)
+    end },
     graphics = cc and drawing_graphics(cc) or compy_graphics,
     screen = cc and screen_api(cc) or nil,
     fonts = CompyFonts(),

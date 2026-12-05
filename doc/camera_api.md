@@ -1,10 +1,11 @@
 # Camera
 
-Call `compy.camera.newPhoto()` on a Compy to take a photo with the built-in
-camera. It takes no arguments and returns a new LÖVE `ImageData` object.
-You can keep the photo and take another. Each photo keeps its own pixels.
+Call `compy.camera.newPhoto()` with no arguments to take a photo with
+Compy's built-in camera. It waits for the capture and returns a LÖVE
+`ImageData`. Each call takes a new photo. You can keep reading or changing
+the pixels in an earlier photo.
 
-Read the color at the top left and draw the same photo on the screen.
+This program prints the color of the top-left pixel and draws the photo.
 
 ```lua
 local photo = compy.camera.newPhoto()
@@ -17,6 +18,10 @@ function love.draw()
 end
 ```
 
-The program waits for the photo. If Compy cannot take one, the call raises
-an error and you can try again. If the message asks for camera access,
-restore the IDE's camera permission before trying again.
+You can also take a photo from the console. Enter
+`photo = compy.camera.newPhoto()`, then `print(photo:getPixel(0, 0))` to
+read its top-left pixel.
+
+If Compy cannot take or read a photo, the call raises an error. If Compy
+asks for camera access, ask the person who set it up to allow Compy IDE to
+use the camera.
