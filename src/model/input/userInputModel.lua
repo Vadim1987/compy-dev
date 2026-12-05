@@ -728,7 +728,7 @@ end
 --   cursor   --
 ----------------
 
---- Keep the cursor and its deletion targets visible. The insertion
+--- Keep the cursor and its neighboring screen rows visible. The insertion
 --- cell after an exactly filled line belongs to a display-only row.
 function UserInputModel:_follow_cursor(text_changed)
   local cl, cc = self:get_cursor_pos()
@@ -737,8 +737,7 @@ function UserInputModel:_follow_cursor(text_changed)
   local len = string.ulen(self:get_text_line(cl))
   local line_end = cc == len + 1
   local tail = line_end and len > 0 and len % w == 0 and cl or nil
-  local old = vis:get_range()
-  local start, finish = old.start, old.fin
+  local start = vis:get_range().start
   if text_changed or vis.caret_tail ~= tail then
     vis:wrap(self.entered, tail)
   end
@@ -749,18 +748,12 @@ function UserInputModel:_follow_cursor(text_changed)
   if not row then return end
   local count = vis:get_content_length()
   local height = math.min(vis.size_max, count)
-  local left, right = row, row
-  if height > 1 then
-    local col = (cc - 1) % w + 1
-    if col == 1 then left = math.max(1, row - 1) end
-    if line_end or col == w then right = math.min(count, row + 1) end
-    if right - left + 1 > height then
-      if start <= right and right <= finish then left = row
-      else right = row end
-    end
-  end
-  start = math.max(1, math.min(start, count - height + 1, left))
-  start = math.max(start, right - height + 1)
+  local first = height >= 3 and math.max(1, row - 1) or row
+  local last = height >= 2 and math.min(count, row + 1) or row
+  -- Clamp the old start to the windows that contain the required rows.
+  local earliest = math.max(1, last - height + 1)
+  local latest = math.min(first, count - height + 1)
+  start = math.max(earliest, math.min(start, latest))
   vis:set_range(Range(start, start + height - 1))
 end
 

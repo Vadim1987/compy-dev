@@ -279,14 +279,17 @@ describe("one text field everywhere #input", function()
           for _, keys in ipairs({ { "end" }, { "lctrl", "home" } })
           do
             K.keys(unpack(keys))
-            local offset = f.model.visible.offset
             for _, r in ipairs({ 1, math.ceil(rows / 2), rows }) do
+              local offset = f.model.visible.offset
               click(at(f, rows - r, 2))
               assert.same({ offset + r, 2 },
                 { f:get_cursor_pos() }, owner .. " row " .. r)
+              if rows >= 3 then
+                if r == 1 then offset = math.max(0, offset - 1) end
+                if r == rows then offset = math.min(#lines - rows, offset + 1) end
+              end
+              assert.same(offset, f.model.visible.offset, owner)
             end
-            --- the cursor moved within the rows shown
-            assert.same(offset, f.model.visible.offset, owner)
           end
         end
       end)

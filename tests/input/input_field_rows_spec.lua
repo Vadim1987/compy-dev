@@ -219,11 +219,12 @@ describe("the rows a program's field shows #input", function()
     assert.same({2, 3}, shown(w))
   end)
 
-  it("keeps the first pasted row visible when the cursor already fits", function()
+  it("shows the row following the end of a multiline paste", function()
     local _, w = program({max_rows = 2, text = {string.rep("a", 129), "B"}})
     K.keys("lctrl", "home")
-    w.model:add_text("x\ny")
-    assert.same({1, 2}, shown(w))
+    F.session.type("x\ny")
+    assert.same({2, 2}, {w:get_cursor_pos()})
+    assert.same({2, 3}, shown(w))
   end)
 
   it("replaces the insertion row with a hard break in place", function()
@@ -238,14 +239,49 @@ describe("the rows a program's field shows #input", function()
     end
   end)
 
-  it("keeps the already visible neighbor of an empty row at height two", function()
-    local _, w = program({max_rows = 2, text = {"one", "", "three", "four"}})
-    w:set_cursor_pos(1, 1)
-    w:set_cursor_pos(2, 1)
-    assert.same({1, 2}, shown(w))
-    w:set_cursor_pos(4, 1)
-    w:set_cursor_pos(2, 1)
-    assert.same({2, 3}, shown(w))
+  it("shows the next row at height two, and the previous row at the end", function()
+    local input, w = program({max_rows = 2, text = {"one", "", "three", "four"}})
+    for _, origin in ipairs({1, 4}) do
+      input.set_cursor(origin, 1)
+      input.set_cursor(2, 1)
+      assert.same({2, 3}, shown(w))
+    end
+    input.set_cursor(1, 1)
+    input.set_cursor(4, 2)
+    assert.same({3, 4}, shown(w))
+  end)
+
+  it("scrolls only as far as the active end and its neighbors need", function()
+    local _, w = program({max_rows = 5, text = lines(9)})
+    K.keys("lctrl", "home")
+    K.keys("right")
+    for row = 2, 6 do
+      K.keys("lshift", "down")
+      assert.same({row, 2}, {w:get_cursor_pos()})
+      local first = math.max(1, row - 3)
+      assert.same({first, first + 4}, shown(w))
+    end
+    for row = 5, 2, -1 do
+      K.keys("lshift", "up")
+      local first = math.min(3, row - 1)
+      assert.same({first, first + 4}, shown(w))
+    end
+    assert.is_true(w.model:has_selection())
+  end)
+
+  it("counts wrapped rows even in the middle of a hard line", function()
+    local width = cfg().drawableChars
+    local input, w = program({max_rows = 3, text = string.rep("x", 5 * width)})
+    input.set_cursor(1, 1)
+    for _, col in ipairs({3, width, 1}) do
+      input.set_cursor(1, 2 * width + col)
+      assert.same({2, 4}, shown(w))
+      assert.same(2, cursor_row(screen(w)))
+    end
+    K.keys("lctrl", "end")
+    assert.same({4, 6}, shown(w))
+    K.keys("left")
+    assert.same({3, 5}, shown(w))
   end)
 
   describe("without max_rows", function()
@@ -563,7 +599,7 @@ describe("the rows a program's field shows #input", function()
       cursor_in_view(w, "shrunk to 1")
       assert.same(selected, w.model:get_selection().text)
       input.configure({ max_rows = 2 })
-      assert.same({ 2, 3 }, shown(w))
+      assert.same({ 3, 4 }, shown(w))
       cursor_in_view(w, "grown to 2")
     end)
 

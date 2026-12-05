@@ -190,8 +190,11 @@ Project-author guide: `doc/input_api.md`.
   and bottom left show where the text continues, including on faded rows.
 - **Typing past a full row moves the cursor to the next screen row.**
   After character 64, Enter submits the 64 characters. Shift+Enter adds a
-  newline in the same place. Fields with room for another row show what
-  Backspace or Delete can reach across a line break.
+  newline in the same place.
+- **Text fields keep the rows around your cursor in view.** A two-row
+  field shows the next row, or the previous row when you reach the end.
+  Taller fields show a row on each side wherever the text allows, even
+  within a wrapped line or while you extend a selection.
 - **PageDown and PageUp page through the file.** PageDown brings the first block hidden
   below the view to its top, PageUp the last one hidden above to its bottom, and the
   highlight goes with it; at the file's end or start they go to the end position or the

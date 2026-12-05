@@ -230,16 +230,26 @@ scenario('field-three-rows', function(wait)
   wait(.1)
   D.enter(wait, string.format('project(%q)', PROJECT))
   P.put(PROJECT, 'main.lua', "compy.input.show{ prompt = 'cmd:', "
-    .. "max_rows = 3, text = 'a\\nb\\nc\\nd\\ne' }\n")
+    .. "max_rows = 3, text = 'aaa\\nbbb\\nccc\\nddd\\neee' }\n")
   D.enter(wait, 'run_project()')
   wait(.2)
   local f = P.field('program')
   assert(f, 'the program shows no field')
-  D.eq(P.text('program'), 'a\nb\nc\nd\ne', 'the draft')
+  D.eq(P.text('program'), 'aaa\nbbb\nccc\nddd\neee', 'the draft')
   D.eq(f.view:get_rows(f:get_input()), 3, 'the field\'s rows')
   local img = P.capture(wait)
   D.shot(wait, 'three-rows')
   sits_on(img, 3, 'a field of three rows')
+  D.key(wait, 'C-home')
+  D.key(wait, 'right')
+  D.press(wait, 'down', 2)
+  -- In column two of line three, the cursor has a row on either side.
+  local v = P.cc().cfg.view
+  local top = v.h - require('view.layout')(v).bottom - 3 * v.fh
+  img = P.capture(wait)
+  is(px(img, v.fw, top + v.fh), theme().input.cursor,
+    'the cursor on the middle row')
+  D.shot(wait, 'neighbors')
   D.key(wait, 'C-q')
   D.in_state('ready')
   hm_done()

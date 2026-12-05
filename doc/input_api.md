@@ -490,9 +490,12 @@ start of the line's next row, and the field scrolls to that row when it is
 hidden. The mouse wheel does not scroll the field.
 
 The top edge fades when rows lie above the field, and the bottom edge
-fades when rows lie below. Both fades fit in a one-row field. At the
-start or end of a row, a taller field also shows the adjacent row where
-Backspace or Delete can change text.
+fades when rows lie below. Both fades fit in a one-row field. A two-row
+field shows the cursor's row and the next row. On the last row it shows
+the previous row above the cursor. A field with three or more rows keeps
+one row above and one below the cursor in view wherever the text allows.
+A wrapped row counts as a row. The field stays still while those rows
+fit, including when you extend a selection.
 
 After the last character fills a row, the cursor appears at the start of
 the next screen row. Enter submits exactly what you typed. Shift+Enter
