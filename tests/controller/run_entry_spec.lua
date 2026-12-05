@@ -1,10 +1,4 @@
--- A second entry point for run (Option 2 of the
--- multi-entry-point proposal, its two-argument form only):
--- run(nil, "second.lua") runs that file of the open project as
--- the program, a clean start like any run; run("name",
--- "second.lua") opens that project first. Ctrl+R restarts the
--- entry point that last ran in this project. Keys only, through
--- the K helper.
+-- Run an entry from the console, from a program and from Ctrl+R.
 
 local K = require("tests.helpers.editor_keys")
 
@@ -43,6 +37,73 @@ local FILES = {
 
 describe("run's second entry point #console", function()
   after_each(cleanup)
+
+  it("opens the emulator's file at launch and in its live callback", function()
+    reset({
+      ["emulate.lua"] = [[
+        dofile(args[1])
+        function love.keypressed(key)
+          if key == "b" then blink(args[1]) end
+        end
+      ]],
+      ["blink.lua"] = [[
+        loaded = args[1]
+        function blink(filename) flashed = filename end
+      ]],
+    })
+    run("run(nil, 'emulate.lua', 'blink.lua')")
+    assert.equal("blink.lua", env().loaded)
+    assert.same({ n = 1, "blink.lua" }, env().args)
+    K.keys("b")
+    assert.equal("blink.lua", env().flashed)
+    K.keys("lctrl", "q")
+    assert.is_nil(env().args)
+  end)
+
+  it("restores original slots and count, including nils, on Ctrl+R", function()
+    reset({ ["main.lua"] = "function love.update() end" })
+    run("run(nil, nil, nil, {7}, nil, false, nil)")
+    local first = env().args
+    local passed_table = first[2]
+    assert.same({ n = 5, [2] = {7}, [4] = false }, first)
+    passed_table[1] = 8
+    first.n, first[1], first[2], first[6] = 0, "changed", true, 12
+    K.keys("lctrl", "r")
+    K.frame()
+    assert.are_not.equal(first, env().args)
+    assert.same({ n = 5, [2] = {8}, [4] = false }, env().args)
+    assert.equal(passed_table, env().args[2])
+    K.keys("lctrl", "q")
+    run("run()")
+    assert.same({ n = 0 }, env().args)
+  end)
+
+  it("passes a program's new arguments through a deferred replacement", function()
+    reset({ ["main.lua"] = [[
+      local function add(x) return x + 1 end
+      function love.keypressed()
+        run("other", "second.lua", add, nil)
+      end
+    ]] })
+    K.next_project("other", {
+      ["main.lua"] = "",
+      ["second.lua"] = [[
+        result = args[1](6)
+        function love.update() end
+      ]],
+    })
+    run("run(nil, nil, 'first')")
+    K.keys("b")
+    K.frame()
+    assert.equal("other", K.cc.model.projects.current.name)
+    assert.equal(7, env().result)
+    assert.equal(2, env().args.n)
+    assert.is_nil(env().args[2])
+    K.keys("lctrl", "r")
+    K.frame()
+    assert.equal(7, env().result)
+    assert.equal(2, env().args.n)
+  end)
 
   it("runs a file of the open project as the program", function()
     reset(FILES)
@@ -173,14 +234,18 @@ describe("run's second entry point #console", function()
     function()
       local files = { ["assets/a.png"] = "png",
         ["idle.lua"] = "which = 'idle'\nfunction love.update()\n"
-          .. "  if go then go = false; run(nil, 'assets') end\nend\n" }
+          .. "  if go then go = false; run(nil, 'assets', 2) end\nend\n" }
       for k, v in pairs(FILES) do files[k] = v end
       reset(files)
-      run("run(nil, 'idle.lua')")
+      run("run(nil, 'idle.lua', 1)")
       --- the program's own run(), which replaces it when it can
       env().go = true
       K.frame()
       assert.same("idle", env().which)
+      assert.same({ n = 1, 1 }, env().args)
+      K.keys("lctrl", "r")
+      K.frame()
+      assert.same({ n = 1, 1 }, env().args)
       assert.truthy(K.console_text():find(
         "There is no assets in this project.", 1, true),
         K.console_text())

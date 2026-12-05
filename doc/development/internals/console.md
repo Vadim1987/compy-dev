@@ -365,8 +365,21 @@ The custom loader is stored in `self.loaders[name]` so it can be removed on clos
 
 ### Running a project
 
-`run_project(name, stopped, entry)`:
-- With `entry` (`run(nil, "second.lua")`, `run("name", "second.lua")`; Option 2 of the multi-entry-point proposal, its two-argument form only), checks the file name as file names are checked (`Project.writable_name`) and that the project holds it as a file (`FS.exists(path, 'file')`: a folder is refused), before anything changes; a missing file is refused "There is no second.lua in this project." It records `self.entry`, the file, when the file loads, and the run's end forgets it in the flush, by any way the run ends: the entry point lives with the run (the maintainer's ruling of November 16, 2026). Ctrl+R (`restart()`) restarts a live program from it, and does nothing with none live, in the console and the editor alike (`reserved_restart`, asking `program_live`, as Ctrl+Q's stop does); Ctrl+T from the editor runs `main.lua`. Known limit: a project with a second entry point has no key that runs it from the editor (Beads `compy-ide-run-key-for-a-second-entry-point`)
+`run_project(name, stopped, entry, launch_args)`:
+
+- `_run_accepted` checks the requested project's entry before anything changes.
+  `Project.writable_name` checks the name, and `FS.exists(path, 'file')`
+  rejects missing files and folders with “There is no second.lua in this
+  project.” The entry defaults to `main.lua`.
+- The public `run` packs values after the entry into a counted table before
+  requesting the deferred launch. Once the file loads, the controller keeps
+  `self.entry` and `self.launch_args` for the live run and installs a shallow
+  copy of the argument slots and count as `args` in the program environment.
+  A launch without extra values gets an empty argument list with `args.n == 0`.
+- Ctrl+R stops the live program and relaunches its entry with its original
+  slots. The flush drops the saved entry and arguments. With no live program
+  Ctrl+R does nothing. Ctrl+T in the editor starts `main.lua`; the editor has
+  no key for a second entry (Beads `compy-ide-run-key-for-a-second-entry-point`).
 - Calls `ProjectService:run()` which loads `main.lua`, or `entry`, via the project's filesystem mount
 - Sets state to `running`
 - Calls `run_user_code(f, cc, path)` which: executes the chunk in `use_canvas`, then calls `set_user_handlers(env['love'], cc)` to detect and register any `love.*` event handlers the project defined

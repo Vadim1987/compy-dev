@@ -173,32 +173,34 @@ returns.
 
   Print the currently open project's name (if any).
 
-- `run_project(proj?)` / `run(proj?)`
+- `run(project, entry, ...)` / `run_project(project, entry, ...)`
 
-  Run either _proj_ or the currently open project if no
-  arguments are passed. `run(nil, "second.lua")` runs another
-  file of the open project as the program, from a clean start
-  as `run()` does, and `run("proj", "second.lua")` opens _proj_
-  first; a file the project does not hold is refused. Ctrl+R
-  restarts a program that runs, is paused or idles behind the
-  console, from the file it runs from, and does nothing when
-  none does; Ctrl+T from the editor runs `main.lua`. _proj_
-  must exist: `run` makes no
-  project, and a name no project has is refused with a hint to
-  make it with `project()` first. While a program runs or is
-  paused, a typed `run()` is refused, and Ctrl+R stops it and
-  runs it again; a program's own `run()` replaces it, as Ctrl+R
-  does, once its code has returned. Each run starts afresh: a program idle behind the
-  console ends first, as `stop()` ends it, and its handlers,
-  input hooks and shortcuts go with it; then no variable,
-  `love` handler or module of an earlier run, or of a line
-  typed before it, is there, and the graphics settings are
-  reset. Stopping a program, by `stop()`, Ctrl+Q, an error in
-  its first lines or closing its project, clears them too and
-  puts the keyboard and the volume back as the IDE set them; a
-  sound it started plays to its end,
-  and one set to repeat plays once more and stops. A pause keeps
-  everything for `continue()`.
+  `run()` starts `main.lua` in the open project. To run another file in
+  that project, use `run(nil, "second.lua")`. To run it in another project,
+  use `run("other", "second.lua")`. The file and project must exist. If the
+  project is missing, Compy tells you how to create it with `project()`.
+
+  Values after the entry filename go into a fresh table called `args`.
+  For example, after `run(nil, "emulate.lua", "blink.lua")`, the first line
+  of `emulate.lua` and its handlers can read `args[1]` to get `"blink.lua"`.
+  Use `args.n` for the number of values you passed. It counts every `nil`,
+  even at the end. With no extra values, `args.n` is zero. To pass values to
+  `main.lua` in the open project, use `run(nil, nil, ...)`.
+
+  Ctrl+R restarts a running, paused or idle program at the same file, with a
+  new `args` table holding the original values. If you pass a table, that
+  value refers to the same table on restart. Ctrl+R does nothing when no
+  program is live. Ctrl+T in the editor runs `main.lua` with no arguments.
+
+  Each run starts fresh. A program's own `run()` replaces it when control
+  returns to the IDE. A typed `run()` is refused while a program runs or is
+  paused. A run ends any program idle behind the console as `stop()` does.
+  It clears earlier variables, handlers, input hooks, shortcuts and modules,
+  including those set by a typed line, and resets the graphics settings.
+  Stopping a program with `stop()`, Ctrl+Q, an error in its first lines or
+  closing its project clears them too. The keyboard and volume return to
+  their IDE settings. A sound already playing finishes, and a repeating
+  sound plays once more and stops. A pause keeps everything for `continue()`.
 
   A program also stops by itself when its code has run to the
   end and nothing of it can act any more: no `love.update` or

@@ -96,6 +96,7 @@ end
 --- @field state_left boolean? --- a typed line left state the flush has not ended
 --- @field echo_input boolean --- whether accepted console lines echo to the output
 --- @field entry string? --- the file the live run runs from, nil for main.lua
+--- @field launch_args table? --- original argument slots for a live restart
 --- methods
 --- @field edit function
 --- @field finish_edit function
@@ -598,10 +599,11 @@ end
 --- @param entry string? --- a file of the project to run as the
 ---   program, main.lua when nil (run(nil, "second.lua"), Option
 ---   2 of the multi-entry-point proposal)
-function ConsoleController:run_project(name, stopped, entry)
+--- @param launch_args table? --- counted arguments from the caller
+function ConsoleController:run_project(name, stopped, entry, launch_args)
   --- what the program's first lines ask for (a stop, a run) is
   --- made once the run has begun (util.program_end)
-  return End.held(self._run_project, self, name, stopped, entry)
+  return End.held(self._run_project, self, name, stopped, entry, launch_args)
 end
 
 --- Whether a run of `name`'s `entry` can start, said in the
@@ -675,7 +677,7 @@ function ConsoleController:_run_accepted(name, entry, replaces)
 end
 
 --- @private
-function ConsoleController:_run_project(name, stopped, entry)
+function ConsoleController:_run_project(name, stopped, entry, launch_args)
   if not self:_run_accepted(name, entry) then return end
   --- a program takes the keys from here: the screen at rest
   --- under it, never a scrolled view no key reaches
@@ -737,6 +739,13 @@ function ConsoleController:_run_project(name, stopped, entry)
       --- the entry point this run runs from, which Ctrl+R
       --- restarts while it is live; the run's end forgets it
       self.entry = entry
+      self.launch_args = launch_args or { n = 0 }
+      -- The program can edit its slots. A restart uses the caller's
+      -- originals, with the same Lua values in those slots.
+      runner_env.args = { n = self.launch_args.n }
+      for i = 1, self.launch_args.n do
+        runner_env.args[i] = self.launch_args[i]
+      end
       local n = name or P.current.name or 'project'
       Log.info('Running \'' .. n .. '\'')
       self:restore_console_mouse()
@@ -2181,16 +2190,17 @@ function ConsoleController.prepare_project_env(cc)
   --- A typed run() while a program runs or is paused is
   --- refused; a program's own replaces it once its code has
   --- returned: the stop, then the run, as Ctrl+R makes them.
-  project_env.run_project      = function(name, entry)
+  project_env.run_project      = function(name, entry, ...)
     local replaces = End.user > 0 and End.user ~= cc.typing
         and cc.run_live
     if not cc:_run_accepted(name, entry, replaces) then return end
+    local launch_args = { n = select('#', ...), ... }
     End.request(function()
       if replaces then
         cc:stop_project_run()
-        cc:run_project(name, true, entry)
+        cc:run_project(name, true, entry, launch_args)
       else
-        cc:run_project(name, nil, entry)
+        cc:run_project(name, nil, entry, launch_args)
       end
     end)
   end
@@ -2513,9 +2523,9 @@ end
 --- when no run can start after it, then a run from the entry
 --- point the program was running from (the stop forgets it)
 function ConsoleController:restart()
-  local entry = self.entry
+  local entry, launch_args = self.entry, self.launch_args
   self:stop_project_run()
-  self:run_project(nil, true, entry)
+  self:run_project(nil, true, entry, launch_args)
 end
 
 ---@return LuaEnv
@@ -2916,6 +2926,7 @@ function ConsoleController:flush_program_state(call_exit)
   --- the entry point lives with the run (the maintainer's
   --- ruling of November 16, 2026)
   self.entry = nil
+  self.launch_args = nil
   self.main_ctrl.set_love_draw(self, self.view)
   self.main_ctrl.clear_user_handlers(self)
   -- The program's serial handlers go with its other handlers:
