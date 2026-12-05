@@ -3,8 +3,8 @@ local D = require('harmony.drive')
 
 --- The two marks at the screen's edges (the maintainer's
 --- rulings of November 15, 2026), read from its pixels against
---- the theme (conf/colors.lua): the continuation cue, the edge
---- row's fade and the mark in its last column (FR4.8), and a
+--- the theme (conf/colors.lua): a hidden row's edge fades
+--- across its whole width (FR4.8), and a
 --- wrapped line's marks at the top right of each row that
 --- goes on and the bottom left of each row that continues it,
 --- on gray, white and yellow rows and in the field.
@@ -13,16 +13,6 @@ local PROJECT = 'h-edges'
 
 --- @return table
 local function theme() return P.cc().cfg.view.colors end
-
---- `c` blended over `under` at opacity `a`
---- @return number[]
-local function over(under, c, a)
-  return {
-    under[1] * (1 - a) + c[1] * a,
-    under[2] * (1 - a) + c[2] * a,
-    under[3] * (1 - a) + c[3] * a,
-  }
-end
 
 local function is(c, want, what)
   assert(P.near(c, want), string.format('%s: %s, the theme makes %s',
@@ -48,6 +38,20 @@ local function darkest(img, x0, x1, y0, y1)
   return min
 end
 
+--- Both of the fixture's last cells are empty: on each scanline the
+--- fade extends through the last cell without a glyph or backing box.
+local function empty_last_cell(img, v, y, what)
+  local x = (v.drawableChars - 1) * v.fw
+  for py = y, y + v.fh - 1 do
+    local r, g, b = img:getPixel(x - 1, py)
+    for col = x, x + v.fw - 1 do
+      local cr, cg, cb = img:getPixel(col, py)
+      assert(cr == r and cg == g and cb == b,
+        what .. ': unexpected mark at ' .. col .. ', ' .. py)
+    end
+  end
+end
+
 --- where the document view's wrapped row `v` starts
 local function row_y(v)
   local bv = P.view()
@@ -56,8 +60,6 @@ local function row_y(v)
 end
 
 scenario('cue', function(wait)
-  local t = theme()
-  local cue = t.editor.cue
   local v = P.cc().cfg.view
   local fh = v.fh
   local lines = { 'a = 1', 'function f()' }
@@ -79,14 +81,8 @@ scenario('cue', function(wait)
     'the block goes on beyond both edges')
   local img = P.capture(wait)
   D.shot(wait, 'both-edges')
-  local box = over(t.editor.highlight, cue.box, cue.box_alpha)
   for _, edge in ipairs({ { 'top', r.start }, { 'bottom', r.fin } }) do
     local y = row_y(edge[2])
-    local bg, fg = P.colors(img, (v.drawableChars - 1) * v.fw, y,
-      v.fw, fh)
-    is(bg, box, 'the mark\'s box at the ' .. edge[1])
-    is(fg, over(box, cue.mark, cue.mark_alpha),
-      'the mark at the ' .. edge[1])
     -- the edge row fades: its text in the middle of the row
     -- is lighter than the row beside it, on the same white
     local inner = edge[1] == 'top' and y + fh or y - fh
@@ -96,8 +92,7 @@ scenario('cue', function(wait)
     assert(plain < .15 and .25 < faded, string.format(
       'the %s row fades: its darkest %.2f, the next row\'s %.2f',
       edge[1], faded, plain))
-    is(P.cell(img, 30, 1, y), t.editor.highlight,
-      'the faded row\'s background at the ' .. edge[1])
+    empty_last_cell(img, v, y, edge[1])
   end
   D.leave(wait)
   hm_done()
@@ -128,17 +123,17 @@ scenario('wrap-mark', function(wait)
   --- the end mark: the top right corner of the row at y
   local function ends(y, what)
     is(px(img, right - 1, y), mark.color, what .. ', its corner')
-    is(px(img, right - 5, y), mark.color, what .. ', along the top')
+    is(px(img, right - 8, y), mark.color, what .. ', along the top')
     is(px(img, right - 1, y + 4), mark.color, what .. ', down the edge')
-    assert(not on(right - 3, y + 3), what .. ': hollow inside')
+    assert(not on(right - 7, y + 6), what .. ': hollow inside')
   end
   --- the start mark: the bottom left corner of the row at y
   local function starts(y, what)
     local b = y + fh - 1
     is(px(img, 0, b), mark.color, what .. ', its corner')
-    is(px(img, 4, b), mark.color, what .. ', along the bottom')
+    is(px(img, 7, b), mark.color, what .. ', along the bottom')
     is(px(img, 0, b - 4), mark.color, what .. ', up the edge')
-    assert(not on(2, b - 2), what .. ': hollow inside')
+    assert(not on(6, b - 6), what .. ': hollow inside')
   end
   for _, l in ipairs({ { 1, 'gray' }, { 3, 'white' },
     { 4, 'yellow' } }) do
@@ -181,33 +176,19 @@ scenario('wrap-mark', function(wait)
   hm_done()
 end)
 
---- The status line's band ends right above a program's field
---- of `rows` rows, and the field's first row starts there: the
---- pixel above in the band's own gray, the one below in the
---- field's white
+--- Sample immediately on either side of the boundary, away from text.
+--- The first field row can be faded toward its ground.
 local function sits_on(img, rows, what)
   local v = P.cc().cfg.view
   local t = theme()
   local top = v.h - require('view.layout')(v).bottom - rows * v.fh
-  local function exact(y, want, part)
-    local c = px(img, 1, y)
-    for i = 1, 3 do
-      assert(math.abs(c[i] - want[i]) < .02, string.format(
-        '%s: at y %d %s %s, the theme makes %s', what, y, part,
-        P.show(c), P.show(want)))
-    end
-  end
-  exact(top - 1, t.statusline.console.bg, 'the band is')
-  exact(top, t.input.user.bg, 'the field is')
+  local x = math.floor(v.drawableChars / 2) * v.fw
+  is(px(img, x, top - 1), t.statusline.console.bg, what .. ': status band')
+  is(px(img, x, top), t.input.user.bg, what .. ': field')
 end
 
---- A program's field of one row (compy.input's max_rows), its
---- draft's second line shown with lines above and below: it
---- carries no continuation cue (the maintainer's ruling of
---- November 19, 2026), so its last two cells are the field's
---- own background and the row is not faded
+--- A one-row program field shows a fade at either hidden edge.
 scenario('field-one-row', function(wait)
-  local t = theme()
   local v = P.cc().cfg.view
   local fh = v.fh
   wait(.1)
@@ -230,18 +211,13 @@ scenario('field-one-row', function(wait)
   D.shot(wait, 'one-row')
   sits_on(img, 1, 'a field of one row')
   local y = v.h - require('view.layout')(v).bottom - fh
-  for col = v.drawableChars - 1, v.drawableChars do
-    local bg, fg = P.cell(img, col, 1, y)
-    is(bg, t.input.user.bg, 'cell ' .. col .. '\'s background')
-    assert(fg == nil, 'cell ' .. col .. ' shows ' .. P.show(fg))
+  local x = (v.drawableChars - 1) * v.fw
+  local mid = px(img, x, y + math.floor(fh / 2))
+  for _, py in ipairs({y, y + fh - 1}) do
+    local edge = px(img, x, py)
+    assert(math.abs(mid[1] - edge[1]) > .04, "one-row edge fade")
   end
-  -- "two" is black on white in the row's upper half as in its
-  -- lower half: no fade from either edge
-  local upper = darkest(img, 0, 3 * v.fw - 1, y, y + fh / 2)
-  local lower = darkest(img, 0, 3 * v.fw - 1, y + fh / 2, y + fh - 1)
-  assert(upper < .15 and lower < .15, string.format(
-    'the row is not faded: its darkest %.2f above, %.2f below',
-    upper, lower))
+  empty_last_cell(img, v, y, "one-row field")
   D.key(wait, 'C-q')
   D.in_state('ready')
   hm_done()
