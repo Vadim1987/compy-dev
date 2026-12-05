@@ -173,19 +173,20 @@ returns.
 
   Print the currently open project's name (if any).
 
-- `run(project, entry, ...)` / `run_project(project, entry, ...)`
+- `run(project?, entry?, ...)` / `run_project(project?, entry?, ...)`
 
-  `run()` starts `main.lua` in the open project. To run another file in
-  that project, use `run(nil, "second.lua")`. To run it in another project,
-  use `run("other", "second.lua")`. The file and project must exist. If the
-  project is missing, Compy tells you how to create it with `project()`.
+  `run()` starts `main.lua` in the open project. `run("other")` starts
+  `main.lua` in the project called `other`. To run another file, use
+  `run(nil, "second.lua")` in the open project or `run("other", "second.lua")`
+  in the named project. The file and project must exist. If the project is
+  missing, Compy tells you how to create it with `project()`.
 
   Values after the entry filename go into a fresh table called `args`.
   For example, after `run(nil, "emulate.lua", "blink.lua")`, the first line
   of `emulate.lua` and its handlers can read `args[1]` to get `"blink.lua"`.
   Use `args.n` for the number of values you passed. It counts every `nil`,
   even at the end. With no extra values, `args.n` is zero. To pass values to
-  `main.lua` in the open project, use `run(nil, nil, ...)`.
+  `main.lua`, put `nil` in the filename slot, as in `run("other", nil, 42)`.
 
   Ctrl+R restarts a running, paused or idle program at the same file, with a
   new `args` table holding the original values. If you pass a table, that

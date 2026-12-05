@@ -58,6 +58,21 @@ describe("run's second entry point #console", function()
     assert.equal("blink.lua", env().flashed)
     K.keys("lctrl", "q")
     assert.is_nil(env().args)
+    assert.is_nil(K.cc.launch_args)
+  end)
+
+  it("releases arguments when the entry finishes or fails", function()
+    reset({
+      ["done.lua"] = "print(args[1])",
+      ["crash.lua"] = "error(args[1])",
+      ["invalid.lua"] = "local =",
+    })
+    for _, file in ipairs({ "done.lua", "crash.lua", "invalid.lua" }) do
+      run("run(nil, '" .. file .. "', 'value')")
+      assert.is_falsy(K.cc.run_live, file)
+      assert.is_nil(env().args, file)
+      assert.is_nil(K.cc.launch_args, file)
+    end
   end)
 
   it("restores original slots and count, including nils, on Ctrl+R", function()

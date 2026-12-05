@@ -298,6 +298,10 @@ Project-author guide: `doc/input_api.md`.
   and functions go, `compy.before_exit` runs, and a sound it started plays out. A program
   that drew leaves its picture on show. To keep what a file defines, run it with
   `dofile("main.lua")`.
+- **Pass values to a program with `run`.** After
+  `run(nil, "emulate.lua", "blink.lua")`, the program can read `args[1]`
+  to get `"blink.lua"`. `args.n` counts every value, including trailing
+  `nil`s. Ctrl+R starts the same file again with its original argument slots.
 - **A project can have a second entry point.** `run(nil, "second.lua")` runs that file of
   the open project as the program, from a clean start like any run, and
   `run("name", "second.lua")` opens the project first. Ctrl+R restarts that file while its
