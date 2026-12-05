@@ -76,6 +76,20 @@ scenario('translucent-ground', function(wait)
       end
     end
   end
+  -- A ground chosen in the last frame, or exposed by an explicit clear.
+  for _, change in ipairs({ 'late', 'clear' }) do
+    local set = 'gfx.setBackgroundColor(0, 0, 0, 0.5)\n'
+    local lua = change == 'clear' and set or ''
+    lua = lua .. 'function love.draw()\n'
+      .. (change == 'late' and set or 'gfx.clear(0, 0, 0, 0)\n')
+      .. DRAWS .. 'stop()\nend\n'
+    P.put(name, 'main.lua', lua)
+    D.enter(wait, 'run()')
+    D.eq(mode(), 'base', 'the final frame restores base')
+    local color = P.colors(P.capture(wait), 100, 100, 100, 40)
+    assert(math.abs(color[1] - backing / 2) < 2 / 255,
+      change .. ' in the final frame: ' .. P.show(color))
+  end
   hm_done()
 end)
 

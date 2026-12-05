@@ -71,15 +71,11 @@ function CanvasView:draw(
       if fallback and ground[4] and ground[4] < 1 then
         gfx.setColor(fallback)
         gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
-        -- A draw frame already carries its ground at this opacity.
-        if not (output and output.frame_cleared) then
-          gfx.setColor(ground)
-          gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
-        end
+        gfx.setColor(ground)
       else
         gfx.setColor(ground[1], ground[2], ground[3], 1)
-        gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
       end
+      gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
       gfx.setColor(1, 1, 1, 1)
       --- what was drawn on the canvas carries its alpha in its
       --- colour already (c1's fourth finding)

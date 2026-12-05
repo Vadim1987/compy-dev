@@ -51,8 +51,9 @@ lands on its picture.
   `love.graphics.setBackgroundColor` keeps each colour it sets there, and
   so do its `pop()` when it puts another back and its `reset()`, so
   neither the flush's reset nor the state a draw gives back after its
-  frame changes it. A program's `love.draw` frame is cleared to it,
-  premultiplied, as the canvas holds its colours.
+  frame changes it. A frame starts on its opaque ground when one is set.
+  Other frames start transparent. The view puts the chosen ground behind
+  the canvas, including a ground changed in the last frame.
 
 ## The Screen's Modes
 
@@ -82,7 +83,8 @@ What sets the mode:
 | A typed line draws in `text` | `base` |
 | A pause (Ctrl+Pause, `pause()` or a handler error) | `combined` after a program drawing call, otherwise `text` |
 | `continue()` | The mode saved at the pause |
-| Any program exit, including natural end and failed launch | The mode before launch |
+| Any program exit in the IDE, including natural end and failed launch | The mode before launch |
+| Packaged playback finishes | `picture` after a natural end that drew, otherwise `text` |
 | Ctrl+Q with nothing live, the full picture showing | `text` (`ScreenModel:back`, the way any key goes) |
 | A program calls `compy.screen.show(mode)` | The chosen view, including after its first drawing |
 | A typed line calls `compy.screen.show(mode)` | The chosen view |

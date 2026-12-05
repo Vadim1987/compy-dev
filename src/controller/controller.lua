@@ -488,11 +488,11 @@ local function draw_program(CC)
   local ok, err = pcall(CC.use_canvas, CC, function()
     gfx.push('all')
     gfx.origin()
-    --- the canvas holds premultiplied colour (round c3)
-    local output = CC.model.output
-    local r, g, b, a = unpack(output:get_background(TRANSPARENT))
-    gfx.clear(r * a, g * a, b * a, a)
-    output.frame_cleared = true
+    -- The view lays translucent grounds under the canvas. Keeping them
+    -- separate makes a program's clear or late ground change work too.
+    local ground = CC.model.output:get_background(TRANSPARENT)
+    if ground[4] < 1 then ground = TRANSPARENT end
+    gfx.clear(unpack(ground))
     wrap(udr, CC)
   end)
   End.ide_pushes = End.ide_pushes - 1
@@ -1631,7 +1631,15 @@ Controller = {
         return
       end
       if picture_only() then return end
-      if swallow_for and t:lower() == swallow_for then return end
+      local char = t:lower()
+      if swallow_for == char then return end
+      -- The text of a held key belongs to the run that got its press,
+      -- just like the repeat itself, in either native event order.
+      if route_owner == 'console' then
+        for key, to in pairs(receivers.key) do
+          if type(to) == 'number' and own_char(key) == char then return end
+        end
+      end
       if Key.chord_text(t) then
         if RESERVED.keypressed[combo_string(t)] then return end
         local console = Controller._defaults.textinput
