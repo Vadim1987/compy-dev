@@ -849,6 +849,23 @@ describe('a program\'s canvas after it stops #canvas', function()
       assert.same({ .2, .4, .6, .5 }, F.cc.model.output:get_background())
     end)
 
+  it('clears the whole frame and returns the scissor and color mask to love.draw',
+    function()
+      local seen, clipped, channels
+      F.run_project(function()
+        paint()
+        restrict()
+        F.cc:get_project_env().love.draw = function()
+          seen, clipped, channels = shown(), scissor, mask
+        end
+      end)
+      love.draw()
+      F.cc:get_project_env().love.draw = nil
+      assert.is_false(seen)
+      assert.is_true(clipped)
+      assert.same({ false, false, false, false }, channels)
+    end)
+
   it('a love.draw that pushes and never pops leaves nothing pushed'
     .. ' after its frame', function()
       F.run_project(function()
@@ -865,6 +882,20 @@ describe('a program\'s canvas after it stops #canvas', function()
     end)
 
   describe('the ground the program chose', function()
+    it('starts each run on the program background', function()
+      local seen
+      F.run_project(function()
+        local g = F.cc:get_project_env().love.graphics
+        seen = { g.getBackgroundColor() }
+        g.setBackgroundColor(1, 0, 0)
+      end)
+      assert.same(F.cfg.view.colors.screen.background, seen)
+      F.run_project(function()
+        seen = { F.cc:get_project_env().love.graphics.getBackgroundColor() }
+      end)
+      assert.same(F.cfg.view.colors.screen.background, seen)
+    end)
+
     it('is kept as the program sets it, before any stop', function()
       F.run_project(function()
         F.cc:get_project_env().love.graphics.setBackgroundColor(1, 0, 0)
@@ -943,14 +974,17 @@ describe('a program\'s canvas after it stops #canvas', function()
       assert.same({ 1, 0, 0, 1 }, F.cc.model.output:get_background())
     end)
 
-    it('is black after a program\'s reset()', function()
+    it('is gray again after a program resets its graphics', function()
+      local seen
       F.run_project(function()
         local g = F.cc:get_project_env().love.graphics
-        g.setBackgroundColor(1, 0, 0)
+        g.setBackgroundColor(0, 0, 0)
         g.reset()
+        seen = { g.getBackgroundColor() }
         draw()
       end)
-      assert.same({ 0, 0, 0, 1 }, F.cc.model.output:get_background())
+      assert.same(F.cfg.view.colors.screen.background, seen)
+      assert.same(seen, F.cc.model.output:get_background())
     end)
 
     it('goes with the picture at reset()', function()
@@ -959,7 +993,7 @@ describe('a program\'s canvas after it stops #canvas', function()
         draw()
       end)
       F.cc:reset()
-      assert.same({ 0, 0, 0, 1 }, F.cc.model.output:get_background())
+      assert.same(F.cfg.view.colors.screen.background, F.cc.model.output:get_background())
     end)
   end)
 

@@ -67,7 +67,7 @@ describe('the screen modes #canvas', function()
         draw()
         F.cc:get_project_env().love.update = function() end
       end)
-    assert.equal('picture', mode())
+    assert.equal('view', mode())
   end)
 
   it('returns to base after a program that only prints', function()
@@ -87,7 +87,7 @@ describe('the screen modes #canvas', function()
       F.love_update(0.1)
       assert.equal('text', mode())
       F.love_update(0.1)
-      assert.equal('picture', mode())
+      assert.equal('view', mode())
       F.cc:get_project_env().love.update = nil
     end)
 
@@ -96,7 +96,7 @@ describe('the screen modes #canvas', function()
       F.cc:get_project_env().love.draw = draw
     end)
     love.draw()
-    assert.equal('picture', mode())
+    assert.equal('view', mode())
     F.cc:get_project_env().love.draw = nil
   end)
 
@@ -120,14 +120,14 @@ describe('the screen modes #canvas', function()
         F.cc:get_project_env().love.draw = draw
       end)
       love.draw()
-      assert.equal('picture', mode())
+      assert.equal('view', mode())
       F.cc:suspend_run('paused')
       F.love_update(0.1)
       assert.equal('inspect', love.state.app_state)
       assert.equal('combined', mode())
       F.cc:get_project_env().continue()
       assert.equal('running', love.state.app_state)
-      assert.equal('picture', mode())
+      assert.equal('view', mode())
       F.cc:get_project_env().love.draw = nil
     end)
 
@@ -166,7 +166,7 @@ describe('the screen modes #canvas', function()
       submit('continue()')
       F.cc:get_project_env().love.keyreleased = nil
       F.cc:get_project_env().love.update = nil
-      assert.equal('picture', mode())
+      assert.equal('view', mode())
     end)
 
   for name, stop in pairs({
@@ -178,7 +178,7 @@ describe('the screen modes #canvas', function()
         draw()
         F.cc:get_project_env().love.update = function() end
       end)
-      assert.equal('picture', mode())
+      assert.equal('view', mode())
       stop()
       F.cc:get_project_env().love.update = nil
       assert.equal('ready', love.state.app_state)
@@ -219,9 +219,9 @@ describe('the screen modes #canvas', function()
   --- round c5's second finding: Ctrl+Q acts where something of a
   --- program shows, its finished picture included
   it('leaves a finished program\'s picture with Ctrl+Q', function()
-    F.cc.model.screen:set('picture')
+    F.cc.model.screen:set('view')
     F.run_project(draw)
-    assert.equal('picture', mode())
+    assert.equal('view', mode())
     press({ 'lctrl', 'q' })
     assert.equal('text', mode())
   end)
@@ -236,7 +236,7 @@ describe('the screen modes #canvas', function()
         gfx.rectangle('fill', 0, 0, 1, 1)
       end]])
       love.draw()
-      assert.equal('picture', mode())
+      assert.equal('view', mode())
       press({ 'lctrl', 'pause' })
       assert.equal('snapshot', love.state.app_state)
       press({ 'lctrl', 'q' })
@@ -271,9 +271,9 @@ describe('the screen modes #canvas', function()
         draw()
         F.cc:get_project_env().love.update = function() end
       end)
-    assert.equal('picture', mode())
+    assert.equal('view', mode())
   end)
-  for _, from in ipairs({ 'base', 'picture', 'combined', 'text' }) do
+  for _, from in ipairs({ 'base', 'view', 'combined', 'text' }) do
     it('returns to ' .. from .. ' after an error or natural end', function()
       F.cc.model.screen:set(from)
       F.run_source("compy.screen.show('combined'); error('example')")
@@ -305,7 +305,7 @@ describe('the screen modes #canvas', function()
     F.cc:get_project_env().continue()
     assert.equal('text', mode())
     F.cc:use_canvas(draw)
-    assert.equal('picture', mode())
+    assert.equal('view', mode())
   end)
 
   it('treats callback drawing without a run as console drawing', function()
@@ -374,7 +374,7 @@ describe('the screen modes #canvas', function()
       F.cc.model.screen:set(m)
       local CV = F.cc.view
       CV.canvas:draw(F.cc:get_terminal(), F.cc:get_canvas(),
-        F.cc.model.output.term_canvas, CV.drawable_height, m,
+        F.cc.model.output.term_canvas, m,
         F.cc.model.output)
     end
 
@@ -398,8 +398,7 @@ describe('the screen modes #canvas', function()
 
     --- c1's fourth finding: what is drawn on a canvas carries
     --- its alpha in its colour already
-    it('draws the picture premultiplied, and the output at the'
-      .. ' theme\'s opacity: each alpha counted once', function()
+    it('draws both canvases premultiplied, with full-strength text', function()
         local saved_blend, saved_color = gfx.setBlendMode, gfx.setColor
         local blend, color, at_draw = { }, { }, { }
         gfx.setBlendMode = function(m, a) blend = { m, a } end
@@ -419,42 +418,41 @@ describe('the screen modes #canvas', function()
           gfx.setBlendMode, gfx.setColor, gfx.draw =
               saved_blend, saved_color, plain_draw
         end)
-        local theme = F.cfg.view.colors.screen.combined
-        local text = theme.text
-        theme.text = .5
         draw_screen('combined')
-        theme.text = text
         assert.same({ 'alpha', 'premultiplied' }, at_draw.picture)
         --- c2's fourth finding: the output's canvas, cleared to
         --- nothing over a picture, is premultiplied too, and its
         --- opacity tints it whole
         assert.same({ 'alpha', 'premultiplied' }, at_draw.text)
-        assert.same({ .5, .5, .5, .5 }, at_draw.color)
+        assert.same({ 1, 1, 1, 1 }, at_draw.color)
       end)
 
-    --- c4's second finding: the ground under the picture is
-    --- opaque, as a screen shows a translucent clear colour, so a
-    --- translucent ground counts once wherever it was set
-    it('lays the picture on its ground opaque', function()
-      local saved_color, saved_rect = gfx.setColor, gfx.rectangle
-      local color, ground
-      gfx.setColor = function(r, g, b, a)
-        color = type(r) == 'table' and r or { r, g, b, a }
-      end
-      gfx.rectangle = function() ground = ground or color end
-      finally(function()
-        gfx.setColor, gfx.rectangle = saved_color, saved_rect
+    it('places a translucent program ground over gray in base and view',
+      function()
+        local saved_color, saved_rect = gfx.setColor, gfx.rectangle
+        local color, fills
+        gfx.setColor = function(r, g, b, a)
+          color = type(r) == 'table' and r or { r, g, b, a }
+        end
+        gfx.rectangle = function() fills[#fills + 1] = color end
+        finally(function()
+          gfx.setColor, gfx.rectangle = saved_color, saved_rect
+        end)
+        local output = F.cc.model.output
+        output:clear_canvas()
+        output:keep_background(1, 0, 0, .5)
+        output.canvas = { }
+        for _, mode in ipairs({ 'base', 'view' }) do
+          fills = { }
+          draw_screen(mode)
+          assert.same(F.cfg.view.colors.terminal.bg, fills[1])
+          assert.same({ 1, 0, 0, .5 }, fills[2])
+        end
       end)
-      F.cc.model.output:keep_background(1, 0, 0, .5)
-      F.cc.model.output.canvas = { }
-      draw_screen('picture')
-      assert.same({ 1, 0, 0, 1 },
-        { ground[1], ground[2], ground[3], ground[4] or 1 })
-    end)
 
-    it('picture: the picture alone', function()
+    it('view: the picture alone', function()
       F.cc.model.output.canvas = { }
-      draw_screen('picture')
+      draw_screen('view')
       local pc, oc = order()
       assert.is_not_nil(pc)
       assert.is_nil(oc)
@@ -463,14 +461,14 @@ describe('the screen modes #canvas', function()
 
   --- the steps a key takes (F12, any key back): the model's
   describe('stepping through the modes', function()
-    it('goes from base through picture, combined and text and back', function()
+    it('goes from base through view, combined and text and back', function()
       local S = F.cc.model.screen
       local seen = { }
       for _ = 1, 4 do
         S:step()
         seen[#seen + 1] = S:get()
       end
-      assert.same({ 'picture', 'combined', 'text', 'base' }, seen)
+      assert.same({ 'view', 'combined', 'text', 'base' }, seen)
     end)
 
     it('goes back to text from a picture F12 brought up, past'
@@ -478,7 +476,7 @@ describe('the screen modes #canvas', function()
         local S = F.cc.model.screen
         S:set('base')
         S:step()
-        assert.equal('picture', S:get())
+        assert.equal('view', S:get())
         S:back()
         assert.equal('text', S:get())
       end)
@@ -493,13 +491,13 @@ describe('the screen modes #canvas', function()
         local S = F.cc.model.screen
         S:step()
         S:step()
-        assert.equal('picture', S:get())
+        assert.equal('view', S:get())
         F.cc:suspend_run('paused')
         F.love_update(0.1)
         F.cc:use_canvas(draw)
         F.cc:get_project_env().continue()
         F.cc:get_project_env().love.update = nil
-        assert.equal('picture', S:get())
+        assert.equal('view', S:get())
         S:back()
         assert.equal('text', S:get())
       end)
@@ -540,7 +538,7 @@ describe('the screen modes #canvas', function()
         S:set('base')
         S:step()
         assert.is_true(S:banner_shown())
-        S:choose('picture')
+        S:choose('view')
         assert.is_true(S:banner_shown())
       end)
 
@@ -549,7 +547,7 @@ describe('the screen modes #canvas', function()
         local S = F.cc.model.screen
         F.run_project(draw)
         assert.is_false(S:banner_shown())
-        S:choose('picture')
+        S:choose('view')
         assert.is_false(S:banner_shown())
         S:pause()
         S:resume()
@@ -592,7 +590,7 @@ describe('the screen modes #canvas', function()
       return F.cc:get_project_env().compy.screen
     end
 
-    for _, m in ipairs({ 'base', 'text', 'combined', 'picture' }) do
+    for _, m in ipairs({ 'base', 'text', 'combined', 'view' }) do
       it('show("' .. m .. '") shows it, and getMode() says so',
         function()
           screen().show(m)
@@ -608,11 +606,12 @@ describe('the screen modes #canvas', function()
           draw()
           seen = screen().getMode()
         end)
-        assert.equal('picture', seen)
+        assert.equal('view', seen)
       end)
 
     for name, bad in pairs({
       ['a name it has not'] = 'full',
+      ['the old picture name'] = 'picture',
       ['no name'] = nil,
       ['a number'] = 2,
     }) do
@@ -621,7 +620,7 @@ describe('the screen modes #canvas', function()
           local ok, err = pcall(function() screen().show(bad) end)
           assert.is_false(ok)
           assert.matches('screen_modes_spec.lua:%d+: ', err)
-          assert.matches('"base", "picture", "combined" or "text"', err)
+          assert.matches('"base", "view", "combined" or "text"', err)
         end)
     end
 
@@ -645,7 +644,7 @@ describe('the screen modes #canvas', function()
           F.cc:get_project_env().love.update = function() end
         end)
         assert.equal('text', seen)
-        assert.equal('picture', mode())
+        assert.equal('view', mode())
       end)
 
     it('goes at a stop', function()
@@ -659,8 +658,8 @@ describe('the screen modes #canvas', function()
     end)
 
     it('shows the mode from a typed line too', function()
-      submit('compy.screen.show("picture")')
-      assert.equal('picture', mode())
+      submit('compy.screen.show("view")')
+      assert.equal('view', mode())
     end)
   end)
 end)

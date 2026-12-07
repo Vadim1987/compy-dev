@@ -467,8 +467,6 @@ local function hook_draw(userlove)
   end
 end
 
-local TRANSPARENT = { 0, 0, 0, 0 }
-
 --- The program's frame, on its canvas: cleared first to the
 --- ground the program chose (CanvasModel:get_background, which
 --- a choice in love.draw reaches though the frame's state is
@@ -488,11 +486,7 @@ local function draw_program(CC)
   local ok, err = pcall(CC.use_canvas, CC, function()
     gfx.push('all')
     gfx.origin()
-    -- Blend operations in love.draw see the native, premultiplied clear.
-    local output = CC.model.output
-    local r, g, b, a = unpack(output:get_background(TRANSPARENT))
-    gfx.clear(r * a, g * a, b * a, a)
-    output.frame_has_ground = a > 0
+    CC.model.output:begin_frame()
     wrap(udr, CC)
   end)
   End.ide_pushes = End.ide_pushes - 1
@@ -1286,7 +1280,7 @@ Controller = {
     --- found ended (found_ended) before anything takes the event
     --- (k4). The stop restores the pre-run view.
     local function enter()
-      local picture = not playback and screen and screen:get() == 'picture'
+      local picture = not playback and screen and screen:get() == 'view'
       return found_ended(CC) and picture
     end
 
@@ -1321,7 +1315,7 @@ Controller = {
       --- continue() (k2)
       return not playback
           and love.state.app_state ~= 'snapshot'
-          and screen ~= nil and screen:get() == 'picture'
+          and screen ~= nil and screen:get() == 'view'
           and love.state.app_state ~= 'editor'
           and not Controller.program_owns_input()
     end

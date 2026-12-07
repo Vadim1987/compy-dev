@@ -21,7 +21,6 @@ local function new(cfg, ctrl)
     editor = EditorView(cfg.view, ctrl.editor),
     controller = ctrl,
     cfg = cfg,
-    drawable_height = ViewUtils.get_drawable_height(cfg.view),
   }
   --- hook the view in the controller
   ctrl:init_view(self)
@@ -35,7 +34,6 @@ end
 --- @field editor EditorView
 --- @field controller ConsoleController
 --- @field cfg Config
---- @field drawable_height number
 ConsoleView = class.create(new)
 
 --- @param terminal table
@@ -61,9 +59,9 @@ function ConsoleView:draw(terminal, canvas, mode)
     local tc = self.controller.model.output.term_canvas
     self.canvas:draw(
       terminal, canvas, tc,
-      self.drawable_height, mode,
+      mode,
       self.controller.model.output)
-    if mode == 'picture' then
+    if mode == 'view' then
       --- F12 into the full picture shows the status line on the
       --- last row for two seconds while no program is running
       --- (the maintainer's rulings of November 19, 2026)

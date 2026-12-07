@@ -41,19 +41,22 @@ describe("run's second entry point #console", function()
   it("opens the emulator's file at launch and in its live callback", function()
     reset({
       ["emulate.lua"] = [[
-        dofile(args[1])
+        local filename = ...
+        dofile(filename)
         function love.keypressed(key)
-          if key == "b" then blink(args[1]) end
+          if key == "b" then blink(filename) end
         end
       ]],
       ["blink.lua"] = [[
-        loaded = args[1]
+        loaded = true
+        dofile_count = select("#", ...)
         function blink(filename) flashed = filename end
       ]],
     })
     run("run(nil, 'emulate.lua', 'blink.lua')")
-    assert.equal("blink.lua", env().loaded)
-    assert.same({ n = 1, "blink.lua" }, env().args)
+    assert.is_true(env().loaded)
+    assert.equal(0, env().dofile_count)
+    assert.is_nil(env().args)
     K.keys("b")
     assert.equal("blink.lua", env().flashed)
     K.keys("lctrl", "q")
@@ -63,8 +66,8 @@ describe("run's second entry point #console", function()
 
   it("releases arguments when the entry finishes or fails", function()
     reset({
-      ["done.lua"] = "print(args[1])",
-      ["crash.lua"] = "error(args[1])",
+      ["done.lua"] = "print(...)",
+      ["crash.lua"] = "error(...)",
       ["invalid.lua"] = "local =",
     })
     for _, file in ipairs({ "done.lua", "crash.lua", "invalid.lua" }) do
@@ -76,21 +79,25 @@ describe("run's second entry point #console", function()
   end)
 
   it("restores original slots and count, including nils, on Ctrl+R", function()
-    reset({ ["main.lua"] = "function love.update() end" })
+    reset({ ["main.lua"] = [[
+      received = { n = select("#", ...), ... }
+      function love.update() end
+    ]] })
     run("run(nil, nil, nil, {7}, nil, false, nil)")
-    local first = env().args
+    local first = env().received
     local passed_table = first[2]
     assert.same({ n = 5, [2] = {7}, [4] = false }, first)
     passed_table[1] = 8
     first.n, first[1], first[2], first[6] = 0, "changed", true, 12
     K.keys("lctrl", "r")
     K.frame()
-    assert.are_not.equal(first, env().args)
-    assert.same({ n = 5, [2] = {8}, [4] = false }, env().args)
-    assert.equal(passed_table, env().args[2])
+    assert.are_not.equal(first, env().received)
+    assert.same({ n = 5, [2] = {8}, [4] = false }, env().received)
+    assert.equal(passed_table, env().received[2])
     K.keys("lctrl", "q")
     run("run()")
-    assert.same({ n = 0 }, env().args)
+    assert.same({ n = 0 }, env().received)
+    assert.is_nil(env().args)
   end)
 
   it("passes a program's new arguments through a deferred replacement", function()
@@ -103,7 +110,10 @@ describe("run's second entry point #console", function()
     K.next_project("other", {
       ["main.lua"] = "",
       ["second.lua"] = [[
-        result = args[1](6)
+        local add, second = ...
+        result = add(6)
+        count = select("#", ...)
+        extra = second
         function love.update() end
       ]],
     })
@@ -112,12 +122,12 @@ describe("run's second entry point #console", function()
     K.frame()
     assert.equal("other", K.cc.model.projects.current.name)
     assert.equal(7, env().result)
-    assert.equal(2, env().args.n)
-    assert.is_nil(env().args[2])
+    assert.equal(2, env().count)
+    assert.is_nil(env().extra)
     K.keys("lctrl", "r")
     K.frame()
     assert.equal(7, env().result)
-    assert.equal(2, env().args.n)
+    assert.equal(2, env().count)
   end)
 
   it("runs a file of the open project as the program", function()
@@ -248,7 +258,7 @@ describe("run's second entry point #console", function()
   it("refuses a folder before the program it would replace is touched",
     function()
       local files = { ["assets/a.png"] = "png",
-        ["idle.lua"] = "which = 'idle'\nfunction love.update()\n"
+        ["idle.lua"] = "which = 'idle'\nargument = ...\nfunction love.update()\n"
           .. "  if go then go = false; run(nil, 'assets', 2) end\nend\n" }
       for k, v in pairs(FILES) do files[k] = v end
       reset(files)
@@ -257,10 +267,10 @@ describe("run's second entry point #console", function()
       env().go = true
       K.frame()
       assert.same("idle", env().which)
-      assert.same({ n = 1, 1 }, env().args)
+      assert.equal(1, env().argument)
       K.keys("lctrl", "r")
       K.frame()
-      assert.same({ n = 1, 1 }, env().args)
+      assert.equal(1, env().argument)
       assert.truthy(K.console_text():find(
         "There is no assets in this project.", 1, true),
         K.console_text())

@@ -181,17 +181,18 @@ returns.
   in the named project. The file and project must exist. If the project is
   missing, Compy tells you how to create it with `project()`.
 
-  Values after the entry filename go into a fresh table called `args`.
-  For example, after `run(nil, "emulate.lua", "blink.lua")`, the first line
-  of `emulate.lua` and its handlers can read `args[1]` to get `"blink.lua"`.
-  Use `args.n` for the number of values you passed. It counts every `nil`,
-  even at the end. With no extra values, `args.n` is zero. To pass values to
-  `main.lua`, put `nil` in the filename slot, as in `run("other", nil, 42)`.
+  The entry file receives the values after its filename through Lua's `...`.
+  After `run(nil, "emulate.lua", "blink.lua")`, put `local filename = ...` at
+  the top of `emulate.lua`. You can use `filename` in the file and in its
+  callbacks. Use `select("#", ...)` at the top level to count every value,
+  including trailing `nil`s. The count is zero when you pass no extra values.
+  To pass a value to `main.lua`, use `nil` for the entry, as in
+  `run("other", nil, 42)`.
 
-  Ctrl+R restarts a running, paused or idle program at the same file, with a
-  new `args` table holding the original values. If you pass a table, that
-  value refers to the same table on restart. Ctrl+R does nothing when no
-  program is live. Ctrl+T in the editor runs `main.lua` with no arguments.
+  Ctrl+R restarts a running, paused or idle program at the same file with the
+  original arguments. A table you pass still refers to the same table on
+  restart. Ctrl+R does nothing when no program is live. Ctrl+T in the editor
+  runs `main.lua` with no arguments.
 
   Each run starts fresh. A program's own `run()` replaces it when control
   returns to the IDE. A typed `run()` is refused while a program runs or is
@@ -218,14 +219,19 @@ returns.
 
 What you print goes to the console. What you draw goes onto a separate canvas.
 Press **F12** for the next view or **Shift+F12** for the previous one.
-From `base`, **Shift+F12** goes straight to `text`.
+From `base`, **Shift+F12** goes straight to `text`. In a fresh prompt drawing,
+`gfx.setBackgroundColor` changes the gray background beneath your marks.
+Each `love.draw` starts with the canvas filled with the program background.
+If you erase part or all of a frame with `gfx.clear(0, 0, 0, 0)`, the fixed
+gray beneath it shows through. A pause or stop keeps the frame over that gray.
+Use `reset()` to start a fresh drawing at the prompt.
 
 | View | What you see |
 | --- | --- |
 | `base` (startup) | The console text over the full-color picture. |
-| `picture` | The picture alone. |
-| `combined` | The console text over the dimmed picture. |
-| `text` | The console text alone. |
+| `view` | The picture alone. |
+| `combined` | The console text over the picture, with a 50% opaque layer of terminal gray between them. |
+| `text` | The console text on an opaque layer of terminal gray. |
 
 A run starts in text view. Its first drawing call on the program canvas shows
 the picture unless the program has already chosen a view. Drawing at the prompt
@@ -242,10 +248,13 @@ your program and call `stop()` when you want to leave.
   program or at the prompt. An unknown name raises an error.
 - `compy.screen.getMode()` returns the current view name.
 
-The console status line shows `base>F12`, `comb>F12` or `text>F12`.
-Entering picture view with either shortcut while the console has the input shows
+The [0.6.1 API reference](doc/api.md) covers screen modes, program
+arguments, the canvas background and concave outlines.
+
+The console status line shows `base>F12`, `combined>F12` or `text>F12`.
+Entering `view` mode with either shortcut while the console has the input shows
 `view>F12` for two seconds. Press an ordinary key or click to return
-to text. A running program keeps its keys and clicks in picture view.
+to text. A running program keeps its keys and clicks in `view` mode.
 Both shortcuts work while the console is idle, running or paused. They are
 inactive in the editor, in playback and while the key card is open.
 

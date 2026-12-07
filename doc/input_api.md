@@ -941,7 +941,7 @@ shortcuts see neither its press, its repeats nor its release.
 | `ctrl+pause` | suspends the run of a program that runs or can still act, one with only key handlers included; the console and its field come back, and `continue()` resumes it as it was | development only |
 | `ctrl+alt+p` / `ctrl+alt+shift+p` | starts / stops the profiler | profiling builds |
 | `f10` | cycles the FPS overlay corner | profiling builds |
-| `f12` / `shift+f12` | next / previous view through base, picture, combined and text. A packaged build keeps both shortcuts from your project | always |
+| `f12` / `shift+f12` | next / previous view through base, view, combined and text. A packaged build keeps both shortcuts from your project | always |
 
 "Development only" means the combo is inert in a packaged build, where the
 console it returns you to is not there to return to.
@@ -953,7 +953,7 @@ AltGr does not count as a modifier here.
 
 **The full picture.** F12 cycles forward and Shift+F12 cycles backward through
 the four [screen views](../README.md#the-screen).
-While your program can act, it keeps its keys and clicks in picture view.
+While your program can act, it keeps its keys and clicks in `view` mode.
 When the console has the input, an ordinary key or button on the full
 picture returns to text and is consumed. The wheel leaves the picture up.
 

@@ -55,6 +55,28 @@ just setup-web-dev
 
 ## Development
 
+### Building the 0.6.1 API reference
+
+The [API reference](doc/api.md) is generated from the LuaCATS declarations
+listed in `api/package.lua`. Install Go 1.22 or later and put Lua Language
+Server 3.19.2 on your `PATH`. From this checkout's root, get the published
+exporter once:
+
+```sh
+git clone --no-checkout https://github.com/dsent/compy-ide dist/api-renderer
+git -C dist/api-renderer checkout --detach d62adb7fc725730340e122175ff5e56d2d7ad9e2
+```
+
+Render the reference and the contract JSON:
+
+```sh
+dist/api-renderer/util/api/compy-api build --package api/package.lua --mode draft
+```
+
+Add `--check-drift` to check that the committed reference matches a fresh
+render. The lock file records the Lua Language Server version and exporter
+checksum.
+
 ### [OOP](doc/development/OOP.md)
 
 ### `util/lua.lua` (luautils)

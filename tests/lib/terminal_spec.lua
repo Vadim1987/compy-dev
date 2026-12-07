@@ -863,11 +863,11 @@ describe("terminal view", function()
 
   --- the calls that draw `t`, those of row `row` alone when
   --- given
-  local function drawn(t, row, over_a_picture)
+  local function drawn(t, row, over_a_picture, plain)
     t:update(1000)
     for i = #calls, 1, -1 do calls[i] = nil end
     count = 0
-    TerminalView.draw(t, t.canvas, over_a_picture)
+    TerminalView.draw(t, t.canvas, over_a_picture, nil, nil, plain)
     if not row then return calls end
     local of_row = { }
     for _, call in ipairs(calls) do
@@ -974,6 +974,22 @@ describe("terminal view", function()
       t:print("ab→c")
       assert.same({ "0 ab", "2 →", "3 c" }, drawn(t, 0, 1))
     end)
+
+  it("keeps colored and reversed cells on a transparent text layer", function()
+    local t = view_term()
+    t:print("a")
+    t:set_cursor_backcolor(0, 0, 1)
+    t:print("b")
+    t:set_cursor_backcolor(t.clear_color)
+    t:reverse_cursor(true)
+    t:print("c")
+    local plain = t.clear_color
+    local row = drawn(t, 0, 1, plain)
+    assert.same({ "back 1 1", "back 2 1", "0 ab", "2 c" }, row)
+    assert.same({ }, drawn(t, 0, 1, plain))
+    assert.same({ "0 ab", "2 c" }, drawn(t, 0, 1))
+    assert.same(row, drawn(t, 0, 1, plain))
+  end)
 
   --- c1's sixth finding: over a picture that does not change,
   --- the output is not drawn again each frame

@@ -120,7 +120,11 @@ local function enrich_gfx()
   -- a program may ask for one; the IDE takes none
   gfx.captureScreenshot = function() end
   -- the ground a program chose, which the console keeps
-  gfx.getBackgroundColor = function() return 0, 0, 0, 1 end
+  local background = { 0, 0, 0, 1 }
+  gfx.getBackgroundColor = function() return unpack(background) end
+  gfx.setBackgroundColor = function(r, g, b, a)
+    background = { r, g, b, a or 1 }
+  end
   gfx.origin = function() end
 end
 

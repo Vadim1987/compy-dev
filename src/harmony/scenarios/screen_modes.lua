@@ -52,6 +52,68 @@ local function project(wait, name, text)
   return P.capture(wait)
 end
 
+scenario('four-view-layers', function(wait)
+  project(wait, 'h-screen-layers', '')
+  D.enter(wait, 'reset()')
+  D.enter(wait, 'compy.screen.show("base")')
+  local gray = P.cc().cfg.view.colors.terminal.bg
+  -- Compare the same blank patch with the real console in every mode.
+  local function expect(expected)
+    local actual = at_picture(P.capture(wait))
+    for i = 1, 3 do
+      assert(math.abs(actual[i] - expected[i]) < 2 / 255,
+        mode() .. ': ' .. P.show(actual) .. ', expected ' .. P.show(expected))
+    end
+  end
+  expect(gray)
+  D.key(wait, 'f12')
+  D.eq(mode(), 'view', 'empty canvas')
+  expect(gray)
+  D.key(wait, 'a')
+  D.enter(wait, 'gfx.setBackgroundColor(1, 0, 0)')
+  expect(gray)
+  D.key(wait, 'f12')
+  D.eq(mode(), 'base', 'text to base')
+  expect({ 1, 0, 0 })
+  D.key(wait, 'f12')
+  expect({ 1, 0, 0 })
+  D.key(wait, 'f12')
+  expect({ (1 + gray[1]) / 2, gray[2] / 2, gray[3] / 2 })
+  D.key(wait, 'f12')
+  expect(gray)
+  hm_done()
+end)
+
+scenario('default-native-ground', function(wait)
+  local name = 'h-native-gray'
+  project(wait, name, '')
+  local gray = P.cc().cfg.view.colors.terminal.bg
+  local body = [[
+function love.draw()
+  gfx.setBlendMode('subtract')
+  gfx.setColor(.25, .25, .25)
+  gfx.rectangle('fill', 300, 150, 300, 200)
+end
+]]
+  local function frame(set)
+    P.put(name, 'main.lua', set .. body)
+    D.enter(wait, 'run()')
+    local color = at_picture(P.capture(wait))
+    D.key(wait, 'C-q')
+    return color
+  end
+  local explicit = frame('gfx.setBackgroundColor(gfx.getBackgroundColor())\n')
+  local default = frame('')
+  for i = 1, 3 do
+    assert(math.abs(explicit[i] - (gray[i] - .25)) < 2 / 255,
+      'subtract from explicitly set gray: ' .. P.show(explicit))
+    assert(math.abs(default[i] - explicit[i]) < 2 / 255,
+      'subtract from default gray: ' .. P.show(default)
+      .. ', explicit gray: ' .. P.show(explicit))
+  end
+  hm_done()
+end)
+
 scenario('translucent-ground', function(wait)
   wait(.1)
   local name = 'h-screen-alpha'
@@ -76,19 +138,55 @@ scenario('translucent-ground', function(wait)
       end
     end
   end
-  -- A ground chosen in the last frame, or exposed by an explicit clear.
-  for _, change in ipairs({ 'late', 'clear' }) do
-    local set = 'gfx.setBackgroundColor(0, 0, 0, 0.5)\n'
-    local lua = change == 'clear' and set or ''
-    lua = lua .. 'function love.draw()\n'
-      .. (change == 'late' and set or 'gfx.clear(0, 0, 0, 0)\n')
-      .. DRAWS .. 'stop()\nend\n'
+  -- A color set inside love.draw takes effect on the next native clear.
+  -- A transparent clear leaves the fixed gray backing visible.
+  for _, change in ipairs({ 'first', 'next', 'clear' }) do
+    local lua = [[
+local frames = 0
+function love.draw()
+  frames = frames + 1
+  gfx.setBackgroundColor(0, 0, 0, .5)
+]]
+    if change == 'clear' then
+      lua = 'gfx.setBackgroundColor(1, 0, 0)\n' .. lua .. 'gfx.clear(0, 0, 0, 0)\n'
+    end
+    local last = change == 'next' and 2 or 1
+    lua = lua .. DRAWS .. 'if frames == ' .. last .. ' then stop() end\nend\n'
     P.put(name, 'main.lua', lua)
     D.enter(wait, 'run()')
     D.eq(mode(), 'base', 'the final frame restores base')
-    local color = P.colors(P.capture(wait), 100, 100, 100, 40)
-    assert(math.abs(color[1] - backing / 2) < 2 / 255,
+    local img = P.capture(wait)
+    local color = P.colors(img, 100, 100, 100, 40)
+    assert(P.near(at_picture(img), YELLOW), 'the frame keeps the painted mark')
+    local want = change == 'next' and backing / 2 or backing
+    assert(math.abs(color[1] - want) < 2 / 255,
       change .. ' in the final frame: ' .. P.show(color))
+  end
+  -- A full clear and a scissored clear erase the same pixels inside
+  -- the scissor. Only the scissored case preserves the blue outside.
+  for _, partial in ipairs({ false, true }) do
+    local clip = partial and 'gfx.setScissor(300, 150, 300, 200)' or ''
+    P.put(name, 'main.lua', [[
+gfx.setBackgroundColor(0, 0, 1, .5)
+function love.draw()
+  ]] .. clip .. [[
+  gfx.clear(0, 0, 0, 0)
+  gfx.setScissor()
+  stop()
+end
+]])
+    D.enter(wait, 'run()')
+    D.enter(wait, 'gfx.setBackgroundColor(0, 1, 0)')
+    local img = P.capture(wait)
+    local center = at_picture(img)
+    local outside = P.colors(img, 850, 300, 20, 20)
+    local blue = { backing / 2, backing / 2, .5 + backing / 2 }
+    local gray = { backing, backing, backing }
+    for i = 1, 3 do
+      assert(math.abs(center[i] - gray[i]) < 2 / 255, P.show(center))
+      assert(math.abs(outside[i] - (partial and blue or gray)[i]) < 2 / 255,
+        P.show(outside))
+    end
   end
   -- Changing the ground leaves an earlier opaque frame clear in place.
   P.put(name, 'main.lua', [[
@@ -114,12 +212,13 @@ function love.draw()
 end
 ]])
   D.enter(wait, 'run()')
-  D.eq(mode(), 'picture', 'subtractive blending in native picture view')
+  D.eq(mode(), 'view', 'subtractive blending in native picture view')
   local img = P.capture(wait)
   local subtracted = at_picture(img)
   local native_bg = P.colors(img, 100, 100, 100, 40)
-  assert(math.abs(native_bg[1] - .6) < 2 / 255, P.show(native_bg))
-  assert(math.abs(subtracted[1] - .4) < 2 / 255, P.show(subtracted))
+  local native = .6 * .5 + backing * .5
+  assert(math.abs(native_bg[1] - native) < 2 / 255, P.show(native_bg))
+  assert(math.abs(subtracted[1] - (native - .2)) < 2 / 255, P.show(subtracted))
   D.key(wait, 'C-q')
   hm_done()
 end)
@@ -132,10 +231,10 @@ scenario('picture-then-console', function(wait)
   local ground = at_picture(before)
   D.enter(wait, 'run()')
   wait(.3)
-  assert(mode() == 'picture', 'a run that drew shows its '
+  assert(mode() == 'view', 'a run that drew shows its '
     .. 'picture, the mode is ' .. mode())
   local shown = P.capture(wait)
-  D.shot(wait, 'picture')
+  D.shot(wait, 'view')
   assert(P.near(at_picture(shown), YELLOW), 'the picture whole: '
     .. P.show(at_picture(shown)))
   D.key(wait, 'C-q')
@@ -166,12 +265,13 @@ scenario('f12-and-any-key', function(wait)
   D.shot(wait, 'base-status')
   assert(P.near(at_picture(P.capture(wait)), YELLOW), 'full color in base')
   D.key(wait, 'f12')
-  D.eq(mode(), 'picture', 'F12 enters picture')
+  D.eq(mode(), 'view', 'F12 enters picture')
   local banner = P.drawn(wait)
   assert(P.shows(banner, 'h-screen-e'),
     'the picture banner names the project')
-  assert(P.shows(banner, 'picture'),
-    'the picture banner says picture')
+  local words = { }
+  for _, word in ipairs(banner) do words[word] = true end
+  assert(words.view, 'the banner says view')
   assert(P.shows(banner, 'view>F12'),
     'the picture banner prints view>F12')
   D.shot(wait, 'picture-status')
@@ -180,7 +280,7 @@ scenario('f12-and-any-key', function(wait)
     .. 'whole: ' .. P.show(at_picture(shown)))
   D.key(wait, 'f12')
   D.eq(mode(), 'combined', 'F12 dims the picture')
-  assert(P.shows(P.drawn(wait), 'comb>F12'), 'combined status')
+  assert(P.shows(P.drawn(wait), 'combined>F12'), 'combined status')
   D.shot(wait, 'combined-status')
   D.key(wait, 'f12')
   D.eq(mode(), 'text', 'F12 hides the picture')
@@ -198,7 +298,7 @@ scenario('f12-and-any-key', function(wait)
   D.enter(wait, 'love.graphics.setColor(1, .8, .2)')
   D.enter(wait, "love.graphics.rectangle('fill', 350, 565, 100, 35)")
   D.key(wait, 'f12')
-  D.eq(mode(), 'picture', 'F12 from base into the picture')
+  D.eq(mode(), 'view', 'F12 from base into the picture')
   assert(P.shows(P.drawn(wait), 'view>F12'),
     'view>F12 shows over the bottom row')
   local during = P.capture(wait)
@@ -209,7 +309,7 @@ scenario('f12-and-any-key', function(wait)
   assert(not P.near(edge, YELLOW), 'the banner dims to the bottom'
     .. ' edge: ' .. P.show(edge))
   wait(2.1)
-  D.eq(mode(), 'picture', 'two seconds keep the picture')
+  D.eq(mode(), 'view', 'two seconds keep the picture')
   assert(not P.shows(P.drawn(wait), 'view>F12'),
     'view>F12 is gone after two seconds')
   local clear_img = P.capture(wait)
@@ -226,18 +326,18 @@ scenario('f12-and-any-key', function(wait)
     .. 'function love.keypressed() end\n')
   D.enter(wait, 'run()')
   wait(.2)
-  D.eq(mode(), 'picture', 'a live program shows its picture')
+  D.eq(mode(), 'view', 'a live program shows its picture')
   assert(not P.shows(P.drawn(wait), 'view>F12'),
     'no banner when a live program draws first')
   D.key(wait, 'f12')
   D.key(wait, 'f12')
   D.key(wait, 'f12')
   D.key(wait, 'f12')
-  D.eq(mode(), 'picture', 'F12 returns to the live picture')
+  D.eq(mode(), 'view', 'F12 returns to the live picture')
   assert(not P.shows(P.drawn(wait), 'view>F12'),
     'no banner on F12 while a program runs')
   D.key(wait, 'x')
-  D.eq(mode(), 'picture', 'a key goes to the running program')
+  D.eq(mode(), 'view', 'a key goes to the running program')
   D.key(wait, 'C-q')
   wait(.2)
   hm_done()
@@ -281,8 +381,10 @@ scenario('base-from-a-typed-line', function(wait)
   D.key(wait, 'f12')
   D.key(wait, 'f12')
   local c = at_picture(P.capture(wait))
-  assert(not P.near(c, ground) and not P.near(c, YELLOW),
-    'the drawing is dimmed in combined')
+  for i = 1, 3 do
+    assert(math.abs(c[i] - (ground[i] + YELLOW[i]) / 2) < 2 / 255,
+      '50% terminal gray over yellow in combined: ' .. P.show(c))
+  end
   D.shot(wait, 'combined-plain')
   --- a busy picture: circles in many colours
   D.enter(wait, 'for i = 0, 60 do '
@@ -298,7 +400,7 @@ scenario('base-from-a-typed-line', function(wait)
   assert(mode() == 'base', 'reset() clears the canvas in base, the mode '
     .. 'is ' .. mode())
   assert(not P.cc().model.output:is_drawn(), 'reset() clears the '
-    .. 'picture')
+    .. 'view')
   hm_done()
 end)
 
@@ -308,7 +410,7 @@ scenario('pause-shows-console', function(wait)
   local ground = at_picture(before)
   D.enter(wait, 'run()')
   wait(.1)
-  assert(mode() == 'picture', 'a program that draws shows its '
+  assert(mode() == 'view', 'a program that draws shows its '
     .. 'picture, the mode is ' .. mode())
   wait(.5)
   D.in_state('inspect')
@@ -324,7 +426,7 @@ scenario('pause-shows-console', function(wait)
   assert(not P.near(dimmed, ground) and not P.near(dimmed, YELLOW),
     'the debugger dims the paused drawing')
   for _ = 1, 3 do D.key(wait, 'f12') end
-  D.eq(mode(), 'picture', 'F12 reaches the paused frame')
+  D.eq(mode(), 'view', 'F12 reaches the paused frame')
   local frozen = P.capture(wait)
   D.shot(wait, 'paused-picture')
   assert(P.near(at_picture(frozen), YELLOW), 'the paused frame: '
@@ -334,7 +436,7 @@ scenario('pause-shows-console', function(wait)
   D.eq(P.console_draft(), '', 'the key typed nothing')
   D.enter(wait, 'continue()')
   wait(.1)
-  assert(mode() == 'picture', 'continue() brings back the '
+  assert(mode() == 'view', 'continue() brings back the '
     .. 'picture, the mode is ' .. mode())
   assert(not P.shows(P.drawn(wait), 'view>F12'),
     'continue() into the picture shows no status line')

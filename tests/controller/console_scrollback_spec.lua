@@ -1686,7 +1686,7 @@ describe("the output's rows with no field under it #console",
         assert.equal(0, renders())
         local says = { }
         for _, t in ipairs(K.screen().field) do says[t.text] = true end
-        assert.is_true(says["comb>F12"])
+        assert.is_true(says["combined>F12"])
         K.cc.model.screen:set("text")
         assert.equal(1, renders(), "the first mode again")
         forget()
@@ -2073,7 +2073,7 @@ describe("the status line's mode #console", function()
     --- F12 does nothing in the editor, and its line names no
     --- mode to step
     assert.is_nil(words["text>F12"])
-    assert.is_nil(words["comb>F12"])
+    assert.is_nil(words["combined>F12"])
     assert.is_nil(words.text)
   end)
 
@@ -2201,7 +2201,7 @@ describe("the status line's mode #console", function()
         --- a program's own field names no mode (the ruling of
         --- November 17, 2026), in neither label
         assert.is_nil(whole["text>F12"])
-        assert.is_nil(whole["comb>F12"])
+        assert.is_nil(whole["combined>F12"])
         -- the prompt gave way, and says how it begins
         local first = texts[1].text
         assert.equal(prompt:sub(1, 8), first:sub(1, 8))
@@ -2702,51 +2702,6 @@ describe("the status line's mode #console", function()
       end)
   end
 
-  --- the mode's two labels take the same eight columns (the
-  --- maintainer's ruling of November 19, 2026: `text>F12` "takes
-  --- exactly the same number of characters as `combined`"), so
-  --- the text mode leaves the rest of the line as the combined
-  --- mode does: every other part drawn the same, at the same
-  --- place, for any project and file
-  for _, case in ipairs({ STATES[1], STATES[2], STATES[3] }) do
-    it("lays out the rest of the line in the text mode as in the "
-      .. "combined, in " .. case[1] .. ", for any project and file "
-      .. "from 0 to 70 characters, with and without a card",
-      function()
-        local sl = K.cc.view.input.statusline
-        local was = love.state.app_state
-        local removable = love.state.has_removable
-        --- the line's texts and places, the mode's label as `M`
-        local function line(mode, p, f)
-          local status = case[4](p, f, "󰘲")
-          status.mode = mode
-          local out = { }
-          for _, t in ipairs(placed(sl, status)) do
-            local m = (t.text == "text>F12" or t.text == "comb>F12")
-            out[#out + 1] = (m and "M" or t.text) .. "@" .. t.from
-          end
-          return table.concat(out, " ")
-        end
-        local differs
-        for _, card in ipairs({ true, false }) do
-          love.state.has_removable = card
-          love.state.app_state = case[2]
-          for lp = 0, 70 do
-            for _, lf in ipairs({ 0, 8, 30, 70 }) do
-              local p, f = named("p", lp), named("f", lf, ".lua")
-              local text = line("text", p, f)
-              if not differs and text ~= line("combined", p, f) then
-                differs = text
-              end
-            end
-          end
-        end
-        love.state.app_state = was
-        love.state.has_removable = removable
-        assert.is_nil(differs)
-      end)
-  end
-
   --- the scrolled output's `L-N`, every N to the kept rows' limit,
   --- beside the longest names
   for _, case in ipairs({ STATES[1], STATES[2], STATES[3] }) do
@@ -3135,7 +3090,7 @@ describe("the status line's mode #console", function()
       local edge = K.cc.cfg.view.w - fw
       assert.equal(edge, at["1:1"].to)
       assert.equal(at["1:1"].from - fw, at["󰘲"].to)
-      assert.equal(at["󰘲"].from - fw, at["comb>F12"].to)
+      assert.equal(at["󰘲"].from - fw, at["combined>F12"].to)
     end)
 
   --- the kept render's key holds whether a card is in
