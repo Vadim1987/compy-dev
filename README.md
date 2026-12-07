@@ -219,10 +219,12 @@ returns.
 
 What you print goes to the console. What you draw goes onto a separate canvas.
 Press **F12** for the next view or **Shift+F12** for the previous one.
-From `base`, **Shift+F12** goes straight to `text`. At the prompt, use
-`gfx.setBackgroundColor` to change the gray background beneath your drawing.
-Each `love.draw` frame starts filled with the program background. If you clear
-part or all of a frame to transparent, the fixed gray beneath it shows through.
+From `base`, **Shift+F12** goes straight to `text`. In a fresh prompt drawing,
+`gfx.setBackgroundColor` changes the gray background beneath your marks.
+Each `love.draw` starts with the canvas filled with the program background.
+If you erase part or all of a frame with `gfx.clear(0, 0, 0, 0)`, the fixed
+gray beneath it shows through. A pause or stop keeps the frame over that gray.
+Use `reset()` to start a fresh drawing at the prompt.
 
 | View | What you see |
 | --- | --- |

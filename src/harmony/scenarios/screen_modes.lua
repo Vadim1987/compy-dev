@@ -147,13 +147,17 @@ function love.draw()
   frames = frames + 1
   gfx.setBackgroundColor(0, 0, 0, .5)
 ]]
-    if change == 'clear' then lua = lua .. 'gfx.clear(0, 0, 0, 0)\n' end
+    if change == 'clear' then
+      lua = 'gfx.setBackgroundColor(1, 0, 0)\n' .. lua .. 'gfx.clear(0, 0, 0, 0)\n'
+    end
     local last = change == 'next' and 2 or 1
     lua = lua .. DRAWS .. 'if frames == ' .. last .. ' then stop() end\nend\n'
     P.put(name, 'main.lua', lua)
     D.enter(wait, 'run()')
     D.eq(mode(), 'base', 'the final frame restores base')
-    local color = P.colors(P.capture(wait), 100, 100, 100, 40)
+    local img = P.capture(wait)
+    local color = P.colors(img, 100, 100, 100, 40)
+    assert(P.near(at_picture(img), YELLOW), 'the frame keeps the painted mark')
     local want = change == 'next' and backing / 2 or backing
     assert(math.abs(color[1] - want) < 2 / 255,
       change .. ' in the final frame: ' .. P.show(color))
@@ -172,6 +176,7 @@ function love.draw()
 end
 ]])
     D.enter(wait, 'run()')
+    D.enter(wait, 'gfx.setBackgroundColor(0, 1, 0)')
     local img = P.capture(wait)
     local center = at_picture(img)
     local outside = P.colors(img, 850, 300, 20, 20)

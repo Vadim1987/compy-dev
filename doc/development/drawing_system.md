@@ -51,12 +51,16 @@ lands on its picture.
   different background updates the choice. `gfx.reset()` reselects the
   program canvas and restores its default gray.
 - Before the first `love.draw`, the canvas holds persistent marks over the
-  chosen background. This also applies to a program that draws only once.
+  chosen background. A program without a `love.draw` callback keeps using
+  these marks.
 - Before each `love.draw`, the IDE clears the whole canvas to the current
   background with premultiplied alpha. The callback draws and blends against
   those pixels. A color chosen in the callback applies to the next frame. The
   IDE displays the frame over fixed gray, including through a pause or stop.
-  Fully transparent pixels expose that gray wherever the program clears them.
+  A clear to transparent black, `gfx.clear(0, 0, 0, 0)`, exposes that gray.
+  The native premultiplied blend preserves any RGB the program writes,
+  including additive color at zero alpha. After a stop, `reset()` starts
+  fresh prompt marks over the adjustable background.
 
 ## The Screen's Modes
 

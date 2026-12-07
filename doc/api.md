@@ -139,12 +139,12 @@ restore its default gray background. Also available as `gfx.reset`.
 function love.graphics.setBackgroundColor(...: any)
 ```
 
-Set the program background. It starts gray. At the prompt you can change the
-background under marks you have already drawn. Each time `love.draw` runs, the
-canvas starts filled with the background color. A change inside `love.draw` sets
-the color for the next frame. Transparent pixels in a frame show the fixed gray
-underneath, including after a pause or stop. Also available as
-`gfx.setBackgroundColor`.
+Set the program background. It starts gray. In a fresh prompt drawing, changing
+the background preserves your marks. Each `love.draw` starts with the canvas
+filled with the chosen color. Choosing another color inside the callback sets up
+the next frame. A pause or stop keeps the frame over fixed gray. Where you erase
+it with `gfx.clear(0, 0, 0, 0)`, that gray shows through. Use `reset()` to start
+a fresh prompt drawing. Also available as `gfx.setBackgroundColor`.
 
 Parameters:
 

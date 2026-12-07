@@ -376,15 +376,9 @@ end
 --------------------------
 --- the program's canvas ---
 --------------------------
---- `canvas` is the program's record, kept apart from the
---- console's text (the proposal "The Program's Canvas and the
---- Viewing Modes", built as if accepted on November 17, 2026):
---- what a program or a typed line draws stays on it through a
---- stop, and a run's start and reset() clear it. With it are
---- kept whether anything is drawn on it since it was cleared,
---- and the ground the program chose
---- (love.graphics.setBackgroundColor), which the screen puts
---- under the picture where it shows the picture whole.
+--- A run's start and reset() start a fresh drawing on the chosen
+--- background. Once love.draw runs, the canvas holds the frame itself,
+--- which stays over fixed gray through a pause or stop.
 
 --- @return boolean
 function CanvasModel:is_drawn()
