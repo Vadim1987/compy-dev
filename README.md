@@ -181,17 +181,18 @@ returns.
   in the named project. The file and project must exist. If the project is
   missing, Compy tells you how to create it with `project()`.
 
-  Values after the entry filename go into a fresh table called `args`.
-  For example, after `run(nil, "emulate.lua", "blink.lua")`, the first line
-  of `emulate.lua` and its handlers can read `args[1]` to get `"blink.lua"`.
-  Use `args.n` for the number of values you passed. It counts every `nil`,
-  even at the end. With no extra values, `args.n` is zero. To pass values to
-  `main.lua`, put `nil` in the filename slot, as in `run("other", nil, 42)`.
+  The entry file receives the values after its filename through Lua's `...`.
+  After `run(nil, "emulate.lua", "blink.lua")`, put `local filename = ...` at
+  the top of `emulate.lua`. You can use `filename` in the file and in its
+  callbacks. Use `select("#", ...)` at the top level to count every value,
+  including trailing `nil`s. The count is zero when you pass no extra values.
+  To pass a value to `main.lua`, use `nil` for the entry, as in
+  `run("other", nil, 42)`.
 
-  Ctrl+R restarts a running, paused or idle program at the same file, with a
-  new `args` table holding the original values. If you pass a table, that
-  value refers to the same table on restart. Ctrl+R does nothing when no
-  program is live. Ctrl+T in the editor runs `main.lua` with no arguments.
+  Ctrl+R restarts a running, paused or idle program at the same file with the
+  original arguments. A table you pass still refers to the same table on
+  restart. Ctrl+R does nothing when no program is live. Ctrl+T in the editor
+  runs `main.lua` with no arguments.
 
   Each run starts fresh. A program's own `run()` replaces it when control
   returns to the IDE. A typed `run()` is refused while a program runs or is

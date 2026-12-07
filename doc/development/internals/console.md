@@ -373,9 +373,9 @@ The custom loader is stored in `self.loaders[name]` so it can be removed on clos
   project.” The entry defaults to `main.lua`.
 - The public `run` packs values after the entry into a counted table before
   requesting the deferred launch. Once the file loads, the controller keeps
-  `self.entry` and `self.launch_args` for the live run and installs a shallow
-  copy of the argument slots and count as `args` in the program environment.
-  A launch without extra values gets an empty argument list with `args.n == 0`.
+  `self.entry` and `self.launch_args` for the live run. When calling the entry
+  chunk, `run_user_code` unpacks the values through their saved count so the
+  chunk receives every argument, including trailing `nil`s, through `...`.
 - Ctrl+R stops the live program and relaunches its entry with its original
   slots. The flush drops the saved entry and arguments. With no live program
   Ctrl+R does nothing. Ctrl+T in the editor starts `main.lua`; the editor has

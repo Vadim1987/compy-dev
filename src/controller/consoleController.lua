@@ -227,13 +227,16 @@ local function run_user_code(f, cc, project_path)
 
   local ok, call_err
   cc:use_canvas(function()
-    if project_path then
-      env = cc:get_project_env()
-    end
     --- a stop, a run or a reset the code asked for ends it
     --- here, no error, and is made once it has returned
     --- (util.program_end): the run is still the one that began
-    ok, call_err = End.call(f)
+    if project_path then
+      env = cc:get_project_env()
+      local args = cc.launch_args
+      ok, call_err = End.call(f, unpack(args, 1, args.n))
+    else
+      ok, call_err = End.call(f)
+    end
     if project_path and ok and not cc.camera_shortcut then
       if love.PROFILE then
         love.PROFILE.frame = 0
@@ -738,12 +741,6 @@ function ConsoleController:_run_project(name, stopped, entry, launch_args)
       --- restarts while it is live; the run's end forgets it
       self.entry = entry
       self.launch_args = launch_args or { n = 0 }
-      -- The program can edit its slots. A restart uses the caller's
-      -- originals, with the same Lua values in those slots.
-      runner_env.args = { n = self.launch_args.n }
-      for i = 1, self.launch_args.n do
-        runner_env.args[i] = self.launch_args[i]
-      end
       local n = name or P.current.name or 'project'
       Log.info('Running \'' .. n .. '\'')
       self:restore_console_mouse()
