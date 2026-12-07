@@ -78,7 +78,12 @@ local function concave_fill(path)
   if MIN_POLY <= n then
     local tris = tri_cache[path]
     if not tris then
-      tris = love.math.triangulate(open_outline(pts))
+      local outline = open_outline(pts)
+      if #outline < MIN_POLY then
+        tris = {}
+      else
+        tris = love.math.triangulate(outline)
+      end
       tri_cache[path] = tris
     end
     draw_tris(tris)

@@ -23,5 +23,11 @@ scenario('closed-concave-fill', function()
   local function alpha(x, y) return select(4, pixels:getPixel(x, y)) end
   assert(alpha(4, 20) == 1 and alpha(26, 20) == 1, 'missing arm')
   assert(alpha(11, 11) == 0, 'filled notch in closed concave path')
+  canvas:renderTo(function()
+    gfx.clear(0, 0, 0, 0)
+    shape.concave_fill({ { 'M', 2, 2 }, { 'L', 5, 5 }, { 'Z' } })
+  end)
+  assert(select(4, canvas:newImageData():getPixel(3, 3)) == 0,
+    'a closed two-point path should draw nothing')
   hm_done()
 end)
