@@ -1,4 +1,3 @@
-require("view.canvas.bgView")
 require("view.canvas.terminalView")
 
 local class = require("util.class")
@@ -9,12 +8,8 @@ require("util.view")
 local gfx = love.graphics
 
 --- @class CanvasView : ViewBase
---- @field bg BGView
 CanvasView = class.create(function(cfg)
-  return {
-    cfg = cfg,
-    bg = BGView(cfg)
-  }
+  return { cfg = cfg }
 end)
 
 --- A scrolled view's continuation cue: at the top edge while
@@ -46,13 +41,12 @@ end
 --- @param terminal table
 --- @param canvas love.Canvas --- the program's
 --- @param term_canvas love.Canvas
---- @param drawable_height number
 --- @param mode ScreenMode
 --- @param output CanvasModel? --- whose view of its rows is
 --- drawn: scrolled, or the screen at rest; and whose picture's
 --- ground
 function CanvasView:draw(
-    terminal, canvas, term_canvas, drawable_height, mode,
+    terminal, canvas, term_canvas, mode,
     output
 )
   local cfg = self.cfg
@@ -63,62 +57,33 @@ function CanvasView:draw(
   gfx.setBlendMode('alpha', 'alphamultiply') -- default
 
   if not test then
-    local pictured = mode ~= 'text'
-    if pictured and ViewUtils.conditional_draw('show_canvas') then
-      local fallback = mode == 'base' and cfg.colors.terminal.bg
-      local ground = output and output:get_background(fallback)
-          or fallback or { 0, 0, 0, 1 }
-      if fallback and ground[4] and ground[4] < 1 then
-        gfx.setColor(fallback)
-        -- A native frame clear already carries its own opacity.
-        if not (output and output.frame_has_ground) then
-          gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
-          gfx.setColor(ground)
-        end
-      else
-        gfx.setColor(ground[1], ground[2], ground[3], 1)
-      end
+    local gray = cfg.colors.terminal.bg
+    if mode ~= 'text' and ViewUtils.conditional_draw('show_canvas') then
+      -- Transparent canvas pixels expose the chosen canvas background.
+      -- A native frame clear already carries that background's alpha.
+      gfx.setColor(gray)
       gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+      if output and output.background and not output.frame_has_ground then
+        gfx.setColor(output.background)
+        gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
+      end
       gfx.setColor(1, 1, 1, 1)
-      --- what was drawn on the canvas carries its alpha in its
-      --- colour already (c1's fourth finding)
       gfx.setBlendMode('alpha', 'premultiplied')
       gfx.draw(canvas)
       gfx.setBlendMode('alpha', 'alphamultiply')
     end
-    if mode ~= 'picture'
-        and ViewUtils.conditional_draw('show_terminal') then
-      local top = Layout(cfg).top
-      --- the text's own ground: whole in text, translucent over
-      --- the picture
-      local shade
-      if mode == 'base' then
-        shade = 1
-      elseif mode == 'combined' then
-        local c = cfg.colors.screen.combined
-        shade = c.text
-        gfx.setColor(Color.with_alpha(cfg.colors.terminal.bg,
-          c.ground))
-        --- as high as the grid's rows, which the output's grid
-        --- may grow by the field's while no field is drawn
-        gfx.rectangle('fill', 0, 0, cfg.w,
-          top + terminal.height * terminal.char_height)
-        gfx.setColor(1, 1, 1, 1)
-      else
-        if ViewUtils.conditional_draw('show_snapshot') then
-          self.bg:draw(drawable_height)
-        end
-        --- a strip reserved at the screen's top takes the
-        --- output's ground
-        if 0 < top then
-          gfx.setColor(cfg.colors.terminal.bg)
-          gfx.rectangle('fill', 0, 0, cfg.w, top)
-          gfx.setColor(1, 1, 1, 1)
-        end
+    if mode ~= 'view' and ViewUtils.conditional_draw('show_terminal') then
+      if mode == 'combined' or mode == 'text'
+          and ViewUtils.conditional_draw('show_snapshot') then
+        local alpha = mode == 'combined' and cfg.colors.screen.combined.ground or 1
+        gfx.setColor(Color.with_alpha(gray, alpha))
+        gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
       end
+      local top = Layout(cfg).top
       local window, above, below
       if output then window, above, below = output:window() end
-      TerminalView.draw(terminal, term_canvas, shade, top, window)
+      local plain = mode == 'text' and gray or nil
+      TerminalView.draw(terminal, term_canvas, 1, top, window, plain)
       if window then
         self:draw_cues(terminal, window, top, above, below)
       end

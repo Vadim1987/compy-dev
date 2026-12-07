@@ -13,7 +13,7 @@ plots its curve once and waits for Escape.
 
 **Each frame.** The program defines `love.draw`. The IDE's own
 `love.draw` calls it each frame onto the canvas, after clearing the
-canvas to the chosen background color (transparent by default) and putting
+canvas to the chosen background color and putting
 the transform at its origin. This gives native blend modes their destination
 pixels. The canvas then holds the last frame drawn.
 
@@ -45,17 +45,17 @@ lands on its picture.
   pause takes no screenshot.
 - `CanvasModel:clear_canvas` clears the whole canvas whatever scissor or
   colour mask the program left, and puts the caller's state back.
-- With the canvas the record keeps whether anything is drawn on it
-  since it was cleared (`is_drawn`) and the background colour the
-  program chose (`get_background`): the program's
-  `love.graphics.setBackgroundColor` keeps each colour it sets there, and
-  so do its `pop()` when it puts another back and its `reset()`, so
-  neither the flush's reset nor the state a draw gives back after its
-  frame changes it. Each frame starts with its native premultiplied clear.
-  In base view, this clear shows over the terminal ground. A full color clear
-  by the program replaces it and exposes the chosen background. A new
-  background color takes effect behind existing pixels and at the next frame
-  clear. Pixels already painted in an older opaque color keep that color.
+- The record keeps whether the program has drawn since the last clear
+  (`is_drawn`) and the background color it chose (`get_background`).
+  `gfx.setBackgroundColor` selects that color. A `gfx.pop()` that restores a
+  different background updates the choice. `gfx.reset()` reselects the
+  program canvas and restores its default gray.
+- Before each `love.draw`, the IDE clears the canvas to the current
+  background with premultiplied alpha. Drawing and blending then operate
+  on those pixels. A background selected inside `love.draw` takes effect
+  on the next frame's clear. A full `gfx.clear(0, 0, 0, 0)` exposes the
+  new background immediately. An explicit `gfx.clear` takes the same
+  arguments as LÖVE's clear.
 
 ## The Screen's Modes
 
@@ -64,33 +64,29 @@ of it is one call there.
 
 | Mode | Draws (`CanvasView:draw`) | Status line and field |
 | --- | --- | --- |
-| `base` | Opaque text over the full-color picture, with the terminal ground behind transparent pixels unless the program chose its own ground | Shown |
-| `text` | The output on its ground, no picture | Shown |
-| `combined` | The picture on its ground, then the output on a translucent ground, without cell backgrounds | Shown |
-| `picture` | The picture on the program's background colour, opaque, on the whole screen | No field; when F12 or Shift+F12 brings it up, the status line for 2 s (`picture`, `view>F12`, translucent ground) |
+| `base` | Terminal text over the undimmed canvas. | Shown |
+| `view` | The same canvas alone. | No field. A manual switch at the prompt shows a translucent status line for two seconds. |
+| `combined` | Terminal text over a 50% opaque layer of terminal gray over the canvas. | Shown |
+| `text` | Terminal text on opaque terminal gray. | Shown |
 
-In the combined mode the theme's `screen.combined.ground` is the opacity
-of the output's ground over the picture, and `screen.combined.text` that
-of its characters (`src/conf/colors.lua`), which the output's canvas
-takes as it is drawn, its characters whole on it. The program's canvas
-is drawn with premultiplied alpha, since what is drawn on a canvas
-carries its alpha in its colour already.
+The terminal gray stays fixed when the canvas background changes. The
+canvas uses premultiplied alpha.
 
 What sets the mode:
 
 | Event | Mode |
 | --- | --- |
 | A run starts | `text` |
-| A running program's first drawing call of its run | `picture` |
+| A running program's first drawing call to its canvas, unless it already selected a mode | `view` |
 | A typed line draws in `text` | `base` |
 | A pause (Ctrl+Pause, `pause()` or a handler error) | `combined` after a program drawing call, otherwise `text` |
 | `continue()` | The mode saved at the pause |
 | Any program exit in the IDE, including natural end and failed launch | The mode before launch |
-| Packaged playback finishes | `picture` after a natural end that drew, otherwise `text` |
+| Packaged playback finishes | `view` after a natural end that drew, otherwise `text` |
 | Ctrl+Q with nothing live, the full picture showing | `text` (`ScreenModel:back`, the way any key goes) |
 | A program calls `compy.screen.show(mode)` | The chosen view, including after its first drawing |
 | A typed line calls `compy.screen.show(mode)` | The chosen view |
-| F12 / Shift+F12 in the console (`ScreenModel:step`) | Next / previous in `base`, `picture`, `combined`, `text`, wrapping at either end |
+| F12 / Shift+F12 in the console (`ScreenModel:step`) | Next / previous in `base`, `view`, `combined`, `text`, wrapping at either end |
 | A key or a button on an idle full picture (`ScreenModel:back`) | `text` |
 
 A drawing call is one of the program's `love.graphics` drawing
@@ -101,6 +97,13 @@ calls `ConsoleController:drew` after it succeeds. Only the program canvas
 counts. A handler that has yet to draw leaves the view alone. `clear` erases
 and draws nothing. Lua's `print` goes to the output alone. A key that discovers
 the run has just ended is consumed and the pre-run view stays.
+
+`compy.graphics.shape2d.concave_fill(path)` fills a simple concave outline
+in the current color. The path uses `M`, `L`, `C` and `Z` commands. The
+function flattens curves into line segments, splits the outline into
+triangles and draws them. A flattened path with fewer than three points
+draws nothing. If LÖVE cannot split the outline, the call raises the error
+from `love.math.triangulate`.
 
 ## The IDE's Draw
 

@@ -219,14 +219,15 @@ returns.
 
 What you print goes to the console. What you draw goes onto a separate canvas.
 Press **F12** for the next view or **Shift+F12** for the previous one.
-From `base`, **Shift+F12** goes straight to `text`.
+From `base`, **Shift+F12** goes straight to `text`. The canvas starts gray.
+Use `gfx.setBackgroundColor` to change it. The terminal uses its own fixed gray.
 
 | View | What you see |
 | --- | --- |
 | `base` (startup) | The console text over the full-color picture. |
-| `picture` | The picture alone. |
-| `combined` | The console text over the dimmed picture. |
-| `text` | The console text alone. |
+| `view` | The picture alone. |
+| `combined` | The console text over the picture, with a 50% opaque layer of terminal gray between them. |
+| `text` | The console text on an opaque layer of terminal gray. |
 
 A run starts in text view. Its first drawing call on the program canvas shows
 the picture unless the program has already chosen a view. Drawing at the prompt
@@ -243,10 +244,13 @@ your program and call `stop()` when you want to leave.
   program or at the prompt. An unknown name raises an error.
 - `compy.screen.getMode()` returns the current view name.
 
-The console status line shows `base>F12`, `comb>F12` or `text>F12`.
-Entering picture view with either shortcut while the console has the input shows
+The [0.6.1 API reference](doc/api.md) covers screen modes, program
+arguments, the canvas background and concave outlines.
+
+The console status line shows `base>F12`, `combined>F12` or `text>F12`.
+Entering `view` mode with either shortcut while the console has the input shows
 `view>F12` for two seconds. Press an ordinary key or click to return
-to text. A running program keeps its keys and clicks in picture view.
+to text. A running program keeps its keys and clicks in `view` mode.
 Both shortcuts work while the console is idle, running or paused. They are
 inactive in the editor, in playback and while the key card is open.
 

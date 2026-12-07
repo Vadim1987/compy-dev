@@ -105,12 +105,10 @@ return {
   },
   --- The screen's modes (model/screenModel.lua). In the
   --- combined mode the output is drawn over the program's
-  --- picture: `ground` is the opacity of the output's ground
-  --- over the picture, `text` the opacity of its characters.
+  --- picture, with the terminal gray at half opacity.
   screen = {
     combined = {
-      ground = .6,
-      text = 1,
+      ground = .5,
     },
   },
   editor = {

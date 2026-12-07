@@ -107,6 +107,7 @@ describe('ConsoleController project env #project', function()
       print = function() end,
       rectangle = function() end,
       setColor = function() end,
+      setBackgroundColor = noop,
       getColor = function() return 0, 0, 0, 0 end,
       setFont = function() end,
       getWidth = function() return 1024 end,

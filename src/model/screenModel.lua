@@ -19,10 +19,10 @@ ScreenModel = class.create(function(mode)
   }
 end)
 
---- @alias ScreenMode 'base'|'picture'|'combined'|'text'
+--- @alias ScreenMode 'base'|'view'|'combined'|'text'
 
 --- The modes, in the order a key steps through them
-ScreenModel.MODES = { 'base', 'picture', 'combined', 'text' }
+ScreenModel.MODES = { 'base', 'view', 'combined', 'text' }
 
 --- How long F12 into the full picture shows the status line
 ScreenModel.BANNER_SECONDS = 2
@@ -59,7 +59,7 @@ function ScreenModel:step(banner, direction)
   end
   local next_at = (at - 1 + (direction or 1)) % #ScreenModel.MODES + 1
   self:set(ScreenModel.MODES[next_at])
-  if self.mode == 'picture' and banner ~= false then
+  if self.mode == 'view' and banner ~= false then
     self.banner = 'pending'
   end
 end
@@ -82,12 +82,12 @@ end
 --- Whether the full picture's timed status line is on show
 --- @return boolean
 function ScreenModel:banner_shown()
-  return self.mode == 'picture' and self.banner ~= nil
+  return self.mode == 'view' and self.banner ~= nil
 end
 
 --- An ordinary console key or button leaves the full picture for text.
 function ScreenModel:back()
-  if self.mode ~= 'picture' then return end
+  if self.mode ~= 'view' then return end
   self:set('text')
 end
 
@@ -116,7 +116,7 @@ function ScreenModel:program_drew()
   self.drew = true
   if self.switched then return end
   self.switched = true
-  if not self.paused then self:set('picture') end
+  if not self.paused then self:set('view') end
 end
 
 --- A typed line drew: the console's text over the picture, so

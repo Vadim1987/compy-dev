@@ -88,16 +88,18 @@ end
 --- @param terminal table
 --- @param styles table[]
 --- @param at integer
-local function draw_backs(terminal, styles, at)
+--- @param plain number[]? --- the screen already supplies this background
+local function draw_backs(terminal, styles, at, plain)
   local cw, ch = terminal.char_width, terminal.char_height
   local top = (at - 1) * ch
   local from, color = 1, nil
   for x = 1, #styles + 1 do
     local back = styles[x] and cell_colors(styles[x])
     if color and not (back and same_color(color, back)) then
-      gfx.setColor(unpack(color))
-      gfx.rectangle("fill", (from - 1) * cw, top,
-        (x - from) * cw, ch)
+      if not plain or not same_color(color, plain) then
+        gfx.setColor(unpack(color))
+        gfx.rectangle("fill", (from - 1) * cw, top, (x - from) * cw, ch)
+      end
       from = x
     end
     color = back
@@ -156,26 +158,19 @@ local function draw_text(terminal, chars, styles, at)
   flush(#chars)
 end
 
---- The canvases last drawn over a program's picture: no
---- backgrounds there
---- @type table<love.Canvas, boolean>
-local overlaid = setmetatable({ }, { __mode = 'k' })
+--- The background style used in each cached terminal canvas.
+--- @type table<love.Canvas, boolean|number[]>
+local cached_style = setmetatable({ }, { __mode = 'k' })
 
 --- @param terminal table
---- @param overlay boolean? --- over a program's picture (the
---- combined mode): no backgrounds
---- @param window ViewRow[]? --- a scrolled view's rows; the
---- grid as it is when nil
-local function terminal_draw(terminal, canvas, overlay, window)
-  local char_width, char_height =
-      terminal.char_width, terminal.char_height
-
-  -- A canvas is drawn again when it is to be drawn otherwise
-  -- than it was, over a picture or on its ground, though the
-  -- output did not change. Over a picture it is drawn when the
-  -- output changes, as on its own ground (c1's sixth finding).
-  if terminal.dirty or overlaid[canvas] ~= overlay then
-    overlaid[canvas] = overlay
+--- @param overlay boolean? --- render on a transparent canvas
+--- @param window ViewRow[]? --- the scrolled window, or the live grid
+--- @param plain number[]? --- preserve cell backgrounds different from this color
+local function terminal_draw(terminal, canvas, overlay, window, plain)
+  local char_width, char_height = terminal.char_width, terminal.char_height
+  local style = plain or overlay
+  if terminal.dirty or cached_style[canvas] ~= style then
+    cached_style[canvas] = style
     gfx.push('all')
     gfx.setCanvas(canvas)
     gfx.setFont(terminal.font)
@@ -215,9 +210,9 @@ local function terminal_draw(terminal, canvas, overlay, window)
     -- cut at the next cell draws that cell's background again
     -- after the character, in draw_text. Over a program's
     -- picture (`overlay`) the backgrounds stay out.
-    if not overlay then
+    if plain or not overlay then
       for _, r in ipairs(rows) do
-        draw_backs(terminal, r[2], r[3])
+        draw_backs(terminal, r[2], r[3], plain)
       end
     end
     gfx.setBlendMode('alpha', "alphamultiply")
@@ -247,11 +242,12 @@ end
 --- @param y number? --- where its first row starts: under the
 --- strip the screen may reserve at its top
 --- @param window ViewRow[]? --- a scrolled view's rows
-function TerminalView.draw(terminal, canvas, overlay, y, window)
+--- @param plain number[]? --- omit this background while showing styled cells
+function TerminalView.draw(terminal, canvas, overlay, y, window, plain)
   gfx.setCanvas()
   gfx.push('all')
 
-  terminal_draw(terminal, canvas, overlay and true or nil, window)
+  terminal_draw(terminal, canvas, overlay and true or nil, window, plain)
   --- over a picture the characters take their opacity here,
   --- whole on the canvas: counted once, and the canvas is not
   --- drawn again for another opacity. What is drawn on a canvas

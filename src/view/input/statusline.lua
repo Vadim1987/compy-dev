@@ -119,21 +119,6 @@ local NO_CARD = '󱙃'
 --- status line").
 local BROKEN = '[broken]'
 
---- The screen's mode as the line prints it, with the key that
---- shows the next (the maintainer's rulings of November 19,
---- 2026: `text>F12`, `comb>F12`, and on F12 into the full
---- picture `view>F12`). Only the console's lines carry a mode
---- (UserInputModel.screen_source, running_status,
---- picture_status), and F12 steps it in each of them; the
---- editor's and a program's own field's have none.
---- @type table<ScreenMode, string>
-local MODE_LABEL = {
-  text = 'text>F12',
-  base = 'base>F12',
-  combined = 'comb>F12',
-  picture = 'view>F12',
-}
-
 --- The line's colours, by their name in the theme: the editor
 --- is blue, a pause red, and the console dark gray, a running
 --- program's line included (the maintainer's rulings of
@@ -241,7 +226,7 @@ function Statusline:draw(status, start_y, last_row)
   local midX = (start_box.x + w) / 2
 
   local function drawBackground()
-    local pic = status.mode == 'picture'
+    local pic = status.mode == 'view'
     local bg = pic and Color.with_alpha(
       cf.colors.statusline.console.bg,
       cf.colors.screen.combined.ground) or colors.bg
@@ -300,7 +285,7 @@ function Statusline:draw(status, start_y, last_row)
         width = width + gap + len(t)
       end
     end
-    add(MODE_LABEL[status.mode], colors.fg2 or colors.fg)
+    if status.mode then add(status.mode .. '>F12', colors.fg2 or colors.fg) end
     add(status.locks, colors.indicator)
     local c = type(status.cursor) == 'table' and status.cursor or nil
     local editor = custom ~= nil and custom.line ~= nil and c ~= nil

@@ -165,7 +165,7 @@ end
 --- word; the console's own names no file (the maintainer's
 --- ruling of November 18, 2026)
 --- the mode's labels, which no line under a key card shows
-local NO_LABEL = { 'base>F12', 'text>F12', 'comb>F12' }
+local NO_LABEL = { 'base>F12', 'text>F12', 'combined>F12' }
 
 --- the screen's last pixel row takes `want` (under a status line
 --- on the last row, the line's ground; under a field, the

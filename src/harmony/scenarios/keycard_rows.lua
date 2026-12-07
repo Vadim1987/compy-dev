@@ -441,7 +441,7 @@ local CONSOLE = {
   ['F12/Shift+F12'] = { 'next/prev view', function(wait)
     local function mode() return P.cc().model.screen:get() end
     local before = mode()
-    local next_mode = { base = 'picture', picture = 'combined',
+    local next_mode = { base = 'view', view = 'combined',
       combined = 'text', text = 'base' }
     for _ = 1, 4 do
       local expected = next_mode[mode()]

@@ -1,0 +1,13 @@
+{
+  "format": "compy-api-lock/v1",
+  "tools": {
+    "luals": {
+      "version": "3.19.2"
+    },
+    "extractor": {
+      "format": "compy-api/v1",
+      "exporterSha256": "f8f0cdc8ff50b705ee2e8c462394a4a83a1dcb90c45f9bc22208c238d0620f8d"
+    }
+  },
+  "dependencies": {}
+}

@@ -145,11 +145,9 @@ flowchart RL
   view.editor.editorView --> view.editor.bufferView
   view.editor.editorView --> s
   view.editor.editorView --> c
-  view.canvas.canvasView --> view.canvas.bgView
   view.canvas.canvasView --> view.canvas.terminalView
   view.canvas.canvasView --> c
   view.canvas.canvasView --> util.view
-  view.canvas.bgView --> c
   model.editor.bufferModel --> model.editor.content
   model.editor.bufferModel --> model.lang.lua.analyze
   model.editor.bufferModel --> model.editor.bufferSemanticInfo

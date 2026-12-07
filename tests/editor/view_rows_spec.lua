@@ -66,7 +66,9 @@ describe("the document view's rows #editor", function()
     -- the console
     local s = K.screen()
     assert.same(1, s.field_rows)
-    assert.same(16 * cfg.fh, K.cc.view.drawable_height)
+    local output = K.cc:get_terminal()
+    assert.same(16, output.height)
+    assert.same(cfg.fh, output.char_height)
     assert.same(l.top + 16 * cfg.fh, s.field_y)
     -- the editor: no strip above the status line
     K.open("tall.lua")

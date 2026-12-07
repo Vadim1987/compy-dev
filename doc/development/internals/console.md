@@ -408,7 +408,7 @@ Rows" and "The status line's colours and words" above). A program that wants
 typing shows its own field, drawn over the console's. A program that can do none
 of these has ended at its last line: the first event after that releases the
 route (`release_keyboard_route`) and restores the pre-run view. An input event
-that finds the program ended in picture view is consumed. A pause gives the input and the field back to
+that finds the program ended in `view` mode is consumed. A pause gives the input and the field back to
 the console, and `continue()` gives them back to the program. The predicate is
 asked as each event comes, before the program's chain; the hook table is the one
 record of a program's own handlers (they are seeded there when the run begins).
@@ -431,15 +431,12 @@ release. The editor, playback, the F1 card and a pending pause (`snapshot`)
 keep the view unchanged. The console's F1 card lists both directions on one
 row.
 
-The full picture has no field, and when F12 brings it up with no running program (`not Controller.program_owns_input()`) it shows the status line (`picture`, `view>F12`, the console's dark ground at opacity `screen.combined.ground`) on the last row for two seconds from the first frame drawn (`ScreenModel.BANNER_SECONDS`, `ScreenModel:banner_drawn`, `ScreenModel:pass_time`, `ConsoleController:picture_status`, `ConsoleView:draw`). While it shows and no program that can act holds the input (`picture_only` in the gate, `controller.lua`: not a packaged build, which has no console, the mode is `picture`, the state is not `editor`, and `Controller.program_owns_input`, item 1's `can_act`, is false), any key but a modifier or a lock alone goes back to the text (`ScreenModel:back`), whatever showed before the picture, and is the IDE's for its whole press; a program that can act no more is found ended at the entry of every event the gate takes, keys, text, buttons, moves, the wheel and touches alike, before the reservations, the key card and the way back (`found_ended`, through the gate's `enter`, so that nothing that takes an event can do so ahead of it). The run restores its pre-run view when its stop completes. The key's text goes nowhere, by two rules that need no guess about whether a key or its text comes first: every text that comes while the full picture shows is dropped, which is the key's own text on a Compy, where text comes first; and after the key's press a text is dropped only if it is the key's own character, whatever its case, before the key's release and before any other key's press or repeat, which is the desktop's order (`swallow_for`, `own_char`, which knows a key's own character, the space's and the keypad's). Any other text is typed. A key held from before the picture repeats into nothing while the picture shows: a repeat goes to the console only while its draft can be seen. A shifted character other than a letter's, such as Shift+1's `!`, slips through on a desktop; a Compy, which sends the text first, never shows it. Between a pause's request and the pause (`snapshot`) neither F12 nor a key changes the mode, which the pause saves for `continue()`. A mouse button or a touch goes back the same way, and its release goes nowhere (`hold_press` records it in `receivers` as going to no receiver, as under a key card; a key that goes back is recorded there as the IDE's, as a reserved chord's key is), and a button's moves go nowhere until its release, also into a program resumed meanwhile (`back_buttons`), or until a move finds it up, the window loses focus or the same button is pressed again, any of which ends a release that was lost; the wheel, a move and the derived clicks do nothing there, so the hidden output does not scroll. A program that can act keeps every key and click on its picture, and F12 is its way back.
+The full picture has no field, and when F12 brings it up with no running program (`not Controller.program_owns_input()`) it shows the status line (`view`, `view>F12`, the console's dark ground at opacity `screen.combined.ground`) on the last row for two seconds from the first frame drawn (`ScreenModel.BANNER_SECONDS`, `ScreenModel:banner_drawn`, `ScreenModel:pass_time`, `ConsoleController:picture_status`, `ConsoleView:draw`). While it shows and no program that can act holds the input (`picture_only` in the gate, `controller.lua`: not a packaged build, which has no console, the mode is `view`, the state is not `editor`, and `Controller.program_owns_input`, item 1's `can_act`, is false), any key but a modifier or a lock alone goes back to the text (`ScreenModel:back`), whatever showed before the picture, and is the IDE's for its whole press; a program that can act no more is found ended at the entry of every event the gate takes, keys, text, buttons, moves, the wheel and touches alike, before the reservations, the key card and the way back (`found_ended`, through the gate's `enter`, so that nothing that takes an event can do so ahead of it). The run restores its pre-run view when its stop completes. The key's text goes nowhere, by two rules that need no guess about whether a key or its text comes first: every text that comes while the full picture shows is dropped, which is the key's own text on a Compy, where text comes first; and after the key's press a text is dropped only if it is the key's own character, whatever its case, before the key's release and before any other key's press or repeat, which is the desktop's order (`swallow_for`, `own_char`, which knows a key's own character, the space's and the keypad's). Any other text is typed. A key held from before the picture repeats into nothing while the picture shows: a repeat goes to the console only while its draft can be seen. A shifted character other than a letter's, such as Shift+1's `!`, slips through on a desktop; a Compy, which sends the text first, never shows it. Between a pause's request and the pause (`snapshot`) neither F12 nor a key changes the mode, which the pause saves for `continue()`. A mouse button or a touch goes back the same way, and its release goes nowhere (`hold_press` records it in `receivers` as going to no receiver, as under a key card; a key that goes back is recorded there as the IDE's, as a reserved chord's key is), and a button's moves go nowhere until its release, also into a program resumed meanwhile (`back_buttons`), or until a move finds it up, the window loses focus or the same button is pressed again, any of which ends a release that was lost; the wheel, a move and the derived clicks do nothing there, so the hidden output does not scroll. A program that can act keeps every key and click on its picture, and F12 is its way back.
 
-The console's status line names the mode with the key that steps it, `text>F12`,
-`base>F12`, `comb>F12` or `view>F12`, eight columns each (the maintainer's rulings of
-November 19, 2026; `UserInputModel.screen_source`, `Status.mode`,
-`Statusline:draw`'s `MODE_LABEL`), in its right block, packed to the right with
-the rest of it: one column before what follows it, or at the edge on the bare
-line behind a running program (`ConsoleController:running_status`) or on F12
-into the full picture (`ConsoleController:picture_status`) when nothing follows.
+The right side of the console status line shows the full mode name followed by
+`>F12`. The labels are `base>F12`, `view>F12`, `combined>F12` and `text>F12`.
+The mode reaches `Statusline:draw` through `UserInputModel.screen_source` and
+`Status.mode`. One column separates the label from any text to its right.
 The line under a key card names no mode, since the card holds F12 back
 (`KeyCardView:draw_cells`); the label is back once F1 is released. A program's
 own field names no mode on its line (the maintainer's ruling of November 17,
@@ -534,14 +531,14 @@ any previous message; `""` clears the band. After a non-repeat key press other
 than a lone modifier or lock (`Key.is_lone`) acts in `handlers.keypressed`
 (`src/controller/controller.lua`), a notice that has been drawn goes unless a
 key card now shows (`UserInputController:dismiss_seen`); a notice created by the
-press itself, by its text, or while hidden in `picture` mode stays until drawn.
+press itself, by its text, or while hidden in `view` mode stays until drawn.
 A key or a character that reaches the console's own field still clears its
 message before it acts, drawn or not, as for the field's other messages
 (`ConsoleController:keypressed` and `:textinput`).
 During a run, `ConsoleView:draw` draws the band directly above whichever status
 line is visible — the program's own input field's status line when one is shown
 (`love.state.user_input` outside `inspect`), otherwise the console's (or bare)
-status line — in the `base`, `text` and `combined` modes; the `picture` mode draws no
+status line — in the `base`, `text` and `combined` modes; the `view` mode draws no
 band, and a notice still current on return to `text` shows there. Every accepted
 run, stop (a natural end included), `reset()`, and restart clears the band
 through `ConsoleController:_restore_defaults`; a pause leaves the band
@@ -558,7 +555,7 @@ calling line before changing anything.
 | `src/controller/consoleController.lua` | Everything: env setup, project lifecycle, REPL eval, widget input API |
 | `src/model/consoleModel.lua` | Model aggregate (input, editor, output canvas, project service) |
 | `src/model/canvasModel.lua` | The output: the terminal grid, its kept rows, the scrolled view, the echo; and the program's canvas, kept apart (`doc/development/drawing_system.md`) |
-| `src/model/screenModel.lua` | The screen's base, picture, combined and text views |
+| `src/model/screenModel.lua` | The screen's base, view, combined and text views |
 | `src/model/keptRows.lua` | The rows scrolled off the output's top |
 | `src/model/project/project.lua` | `ProjectService` and `Project` — open/run/close, file I/O, filesystem mount |
 | `src/model/io/redirect.lua` | Redirects `print()` output to the terminal |

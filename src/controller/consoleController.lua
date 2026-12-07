@@ -941,7 +941,7 @@ end
 --- @param cc ConsoleController
 --- @return table
 local function screen_api(cc)
-  local modes = '"base", "picture", "combined" or "text"'
+  local modes = '"base", "view", "combined" or "text"'
   return {
     --- show(mode): one of the four; a wrong one stops the
     --- program at the line that called it, as gotoxy does
@@ -2022,11 +2022,13 @@ function ConsoleController.prepare_project_env(cc)
     end
   end
   --- a program's reset() makes its canvas the target, as LÖVE's
-  --- makes the screen, and its ground black (round c3)
+  --- makes the screen, and restores the default canvas gray.
   program_gfx.reset            = function()
     love.graphics.reset()
-    love.graphics.setCanvas({ cc.model.output.canvas, stencil = true })
-    cc.model.output:keep_background(love.graphics.getBackgroundColor())
+    local output = cc.model.output
+    love.graphics.setCanvas({ output.canvas, stencil = true })
+    output.background = nil
+    love.graphics.setBackgroundColor(unpack(output:get_background()))
   end
   --- each drawing call says that the program drew
   --- (ConsoleController:drew); clear() erases, and draws none
@@ -2430,7 +2432,7 @@ function ConsoleController:running_status()
 end
 
 --- What the status line says for two seconds after F12 into
---- the full picture: the project, `picture` in the state word's
+--- the full picture: the project, `view` in the state word's
 --- place, and the mode.
 --- @return Status
 function ConsoleController:picture_status()
@@ -2438,7 +2440,7 @@ function ConsoleController:picture_status()
   return {
     custom = {
       project = P.current and P.current.name,
-      state = 'picture',
+      state = 'view',
     },
     mode = self.model.screen:get(),
   }
@@ -2997,7 +2999,7 @@ function ConsoleController:end_naturally()
   -- Playback has no console view to return to. Keep a finished picture;
   -- print-only programs and launch failures leave their output visible.
   if self.cfg.mode == 'play' and self.model.output:is_drawn() then
-    self.model.screen:set('picture')
+    self.model.screen:set('view')
   end
 end
 
@@ -3582,6 +3584,7 @@ function ConsoleController:use_canvas(f)
     canvas, -- this is actually [1] = canvas
     stencil = true
   })
+  gfx.setBackgroundColor(unpack(self.model.output:get_background()))
   local r = { pcall(f) }
   if depth then
     while gfx.getStackDepth() > depth do gfx.pop() end

@@ -1660,7 +1660,7 @@ as every reservation does. F12 with a modifier is the program's. With F10 it is 
 reservation without a modifier.
 
 **0.6.1 amendment.** Shift+F12 is reserved alongside F12. It has the same
-scope and moves one view backward through base, picture, combined and text.
+scope and moves one view backward through base, view, combined and text.
 The console key card lists the two directions together. Other F12 chords reach
 the program.
 
