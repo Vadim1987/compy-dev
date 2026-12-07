@@ -59,10 +59,9 @@ end
 -- love.math.triangulate fails on the repeated point.
 
 local function open_outline(pts)
-  local n = #pts
-  local last = n
-  if pts[1] == pts[n - 1] and pts[2] == pts[n] then
-    last = n - 2
+  local last = #pts
+  while last > 2 and pts[1] == pts[last - 1] and pts[2] == pts[last] do
+    last = last - 2
   end
   local outline = { }
   for i = 1, last do

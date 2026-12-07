@@ -6,7 +6,7 @@ scenario('closed-concave-fill', function()
   local path = {
     { 'M', 2, 2 }, { 'L', 2, 30 }, { 'L', 10, 30 }, { 'L', 10, 10 },
     { 'L', 22, 10 }, { 'L', 22, 30 }, { 'L', 30, 30 }, { 'L', 30, 2 },
-    { 'L', 2, 2 }, { 'Z' },
+    { 'L', 2, 2 }, { 'L', 2, 2 }, { 'Z' },
   }
   local gfx = love.graphics
   local canvas = gfx.newCanvas(32, 32)
