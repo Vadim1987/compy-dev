@@ -59,11 +59,11 @@ function CanvasView:draw(
   if not test then
     local gray = cfg.colors.terminal.bg
     if mode ~= 'text' and ViewUtils.conditional_draw('show_canvas') then
-      -- Transparent canvas pixels expose the chosen canvas background.
-      -- A native frame clear already carries that background's alpha.
-      gfx.setColor(gray)
+      -- The prompt keeps independent marks over its chosen background.
+      -- A love.draw frame already contains all of its background pixels.
+      gfx.setColor(cfg.colors.screen.background)
       gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
-      if output and output.background and not output.frame_has_ground then
+      if output and not output.is_frame then
         gfx.setColor(output.background)
         gfx.rectangle('fill', 0, 0, cfg.w, cfg.h)
       end

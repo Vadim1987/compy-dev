@@ -107,6 +107,7 @@ return {
   --- combined mode the output is drawn over the program's
   --- picture, with the terminal gray at half opacity.
   screen = {
+    background = Color[Color.white],
     combined = {
       ground = .5,
     },

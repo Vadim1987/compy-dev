@@ -1,12 +1,12 @@
 ---@meta
 
 -- api: {"checks": ["love.graphics.set-background-color"]}
----Set the background shared by the four screen modes. It starts gray.
----Each frame starts by clearing the canvas to this color before `love.draw`.
----Changing the color in `love.draw` sets the next frame's background.
----Painted pixels keep their colors. A full transparent clear of the program
----canvas exposes the chosen background. The terminal keeps its own fixed
----gray overlay. Also available as `gfx.setBackgroundColor`.
+---Set the program background. It starts gray. At the prompt you can change the
+---background under marks you have already drawn. Each time `love.draw` runs,
+---the canvas starts filled with the background color. A change inside
+---`love.draw` sets the color for the next frame. Transparent pixels in a frame
+---show the fixed gray underneath, including after a pause or stop.
+---Also available as `gfx.setBackgroundColor`.
 ---@param ... any Red, green, blue and optional alpha (0 to 1), or an RGBA table.
 function love.graphics.setBackgroundColor(...) end
 

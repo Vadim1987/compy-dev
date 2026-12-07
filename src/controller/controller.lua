@@ -486,11 +486,7 @@ local function draw_program(CC)
   local ok, err = pcall(CC.use_canvas, CC, function()
     gfx.push('all')
     gfx.origin()
-    -- Blend operations in love.draw see the native, premultiplied clear.
-    local output = CC.model.output
-    local r, g, b, a = unpack(output:get_background())
-    gfx.clear(r * a, g * a, b * a, a)
-    output.frame_has_ground = a > 0
+    CC.model.output:begin_frame()
     wrap(udr, CC)
   end)
   End.ide_pushes = End.ide_pushes - 1

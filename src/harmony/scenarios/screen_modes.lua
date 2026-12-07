@@ -139,7 +139,7 @@ scenario('translucent-ground', function(wait)
     end
   end
   -- A color set inside love.draw takes effect on the next native clear.
-  -- An explicit transparent clear exposes the chosen background immediately.
+  -- A transparent clear leaves the fixed gray backing visible.
   for _, change in ipairs({ 'first', 'next', 'clear' }) do
     local lua = [[
 local frames = 0
@@ -154,9 +154,34 @@ function love.draw()
     D.enter(wait, 'run()')
     D.eq(mode(), 'base', 'the final frame restores base')
     local color = P.colors(P.capture(wait), 100, 100, 100, 40)
-    local want = change == 'first' and backing or backing / 2
+    local want = change == 'next' and backing / 2 or backing
     assert(math.abs(color[1] - want) < 2 / 255,
       change .. ' in the final frame: ' .. P.show(color))
+  end
+  -- A full clear and a scissored clear erase the same pixels inside
+  -- the scissor. Only the scissored case preserves the blue outside.
+  for _, partial in ipairs({ false, true }) do
+    local clip = partial and 'gfx.setScissor(300, 150, 300, 200)' or ''
+    P.put(name, 'main.lua', [[
+gfx.setBackgroundColor(0, 0, 1, .5)
+function love.draw()
+  ]] .. clip .. [[
+  gfx.clear(0, 0, 0, 0)
+  gfx.setScissor()
+  stop()
+end
+]])
+    D.enter(wait, 'run()')
+    local img = P.capture(wait)
+    local center = at_picture(img)
+    local outside = P.colors(img, 850, 300, 20, 20)
+    local blue = { backing / 2, backing / 2, .5 + backing / 2 }
+    local gray = { backing, backing, backing }
+    for i = 1, 3 do
+      assert(math.abs(center[i] - gray[i]) < 2 / 255, P.show(center))
+      assert(math.abs(outside[i] - (partial and blue or gray)[i]) < 2 / 255,
+        P.show(outside))
+    end
   end
   -- Changing the ground leaves an earlier opaque frame clear in place.
   P.put(name, 'main.lua', [[

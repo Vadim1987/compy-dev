@@ -14,10 +14,10 @@ local gfx = love.graphics
 --- @field view_top integer? --- the scrolled view's first row
 --- @field canvas love.Canvas --- the program's picture
 --- @field drawn boolean? --- drawn on since it was cleared
---- @field background number[]? --- the program's chosen ground
+--- @field background number[] --- the program's chosen background
 --- @field term_canvas love.Canvas
 --- @field rows integer --- the grid's rows while a field is drawn
---- @field frame_has_ground boolean? --- the retained frame includes a native background clear
+--- @field is_frame boolean --- the canvas holds pixels from love.draw
 --- @field cfg table
 --- @field name_source (fun(): table)? --- the environment runs' errors come from (write_error)
 --- @field write function
@@ -76,6 +76,8 @@ function CanvasModel.new(cfg)
     terminal = term,
     kept = kept,
     canvas = canvas,
+    background = cfg.view.colors.screen.background,
+    is_frame = false,
     term_canvas = t_canvas,
     cfg = cfg,
     rows = rows,
@@ -405,28 +407,34 @@ end
 
 --- @return number[]
 function CanvasModel:get_background()
-  return self.background or self.cfg.view.colors.terminal.bg
+  return self.background
 end
 
---- Clear the whole canvas, whatever graphics state a program
---- left: a scissor or a color mask would spare part of it.
---- The caller's scissor, mask and render target come back.
---- The picture is gone, and so is the ground it was on.
-function CanvasModel:clear_canvas()
+--- Clear the active target, including pixels outside the program's
+--- scissor and color mask. Put both back for its next drawing call.
+local function clear_target(r, g, b, a)
   local sx, sy, sw, sh = gfx.getScissor()
-  local r, g, b, a = gfx.getColorMask()
-  gfx.setScissor()
-  gfx.setColorMask(true, true, true, true)
-  self.canvas:renderTo(function()
-    gfx.clear(0, 0, 0, 0)
-  end)
-  gfx.setColorMask(r, g, b, a)
-  if sx then
-    gfx.setScissor(sx, sy, sw, sh)
-  end
+  local mr, mg, mb, ma = gfx.getColorMask()
+  if sx then gfx.setScissor() end
+  local masked = not (mr and mg and mb and ma)
+  if masked then gfx.setColorMask(true, true, true, true) end
+  gfx.clear(r, g, b, a)
+  if masked then gfx.setColorMask(mr, mg, mb, ma) end
+  if sx then gfx.setScissor(sx, sy, sw, sh) end
+end
+
+--- The program canvas is bound. Its frame includes its own background.
+function CanvasModel:begin_frame()
+  local r, g, b, a = unpack(self.background)
+  clear_target(r * a, g * a, b * a, a)
+  self.is_frame = true
+end
+
+function CanvasModel:clear_canvas()
+  self.canvas:renderTo(function() clear_target(0, 0, 0, 0) end)
   self.drawn = false
-  self.frame_has_ground = false
-  self.background = nil
+  self.is_frame = false
+  self.background = self.cfg.view.colors.screen.background
 end
 
 function CanvasModel:draw_to()

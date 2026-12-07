@@ -219,8 +219,10 @@ returns.
 
 What you print goes to the console. What you draw goes onto a separate canvas.
 Press **F12** for the next view or **Shift+F12** for the previous one.
-From `base`, **Shift+F12** goes straight to `text`. The canvas starts gray.
-Use `gfx.setBackgroundColor` to change it. The terminal uses its own fixed gray.
+From `base`, **Shift+F12** goes straight to `text`. At the prompt, use
+`gfx.setBackgroundColor` to change the gray background beneath your drawing.
+Each `love.draw` frame starts filled with the program background. If you clear
+part or all of a frame to transparent, the fixed gray beneath it shows through.
 
 | View | What you see |
 | --- | --- |
