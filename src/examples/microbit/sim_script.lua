@@ -141,23 +141,44 @@ local function moduleTable(name)
   return m
 end
 
---- A module's table, given the board's API for it: a name not
---- in the table is looked up in the API the first time it is
---- asked for, and kept in the table, as the board's
---- l_lazy_index does; what the table has already stays
+--- A function of the board's that gives the simulator a frame
+--- when one is due (events.breathe), so that a loop calling the
+--- board does not hold the screen
+--- @param f function
+--- @return function
+local function breathing(f)
+  return function(...)
+    events.breathe()
+    return f(...)
+  end
+end
+
+--- A module's lookup of a name its table does not have, as the
+--- board's l_lazy_index: the name found in the API is kept in
+--- the table, a function breathing
+--- @param api table
+--- @return function
+local function lazyIndex(api)
+  return function(t, key)
+    local value = api[key]
+    if value == nil then
+      return nil
+    end
+    if type(value) == "function" then
+      value = breathing(value)
+    end
+    rawset(t, key, value)
+    return value
+  end
+end
+
+--- A module's table, given the board's API for it, filled as it
+--- is used; what the table has already stays
 --- @param m table
 --- @param api table
 --- @return table
 local function withApi(m, api)
-  return setmetatable(m, {
-    __index = function(t, key)
-      local value = api[key]
-      if value ~= nil then
-        rawset(t, key, value)
-      end
-      return value
-    end
-  })
+  return setmetatable(m, { __index = lazyIndex(api) })
 end
 
 --- require: a module of the board, made the first time it is

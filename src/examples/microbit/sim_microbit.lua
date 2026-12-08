@@ -58,7 +58,6 @@ end
 --- Milliseconds since the board started
 --- @return integer
 function microbit.systemTime()
-  events.breathe()
   return events.now()
 end
 

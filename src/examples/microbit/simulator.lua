@@ -8,23 +8,22 @@ local events = require("sim_events")
 local script = require("sim_script")
 local serial = require("sim_serial")
 local board = require("sim_board")
+local display = require("sim_display")
 local microbit = require("sim_microbit")
 local hex = require("hex")
 
 local filename = ...
 
 -- The board's modules the simulator has, by name
-local MODULES = { microbit = microbit }
+local MODULES = {
+  microbit = microbit,
+  ["microbit.display"] = require("sim_microbit_display")
+}
 -- Where the screen's text starts, under the board, and its
 -- colour
 local TEXT_X = 10
 local TEXT_Y = board.HEIGHT + 10
 local TEXT_COLOR = Color[Color.white + Color.bright]
--- How many of the texts the display scrolled are shown
-local SHOWN = 4
-
--- What the display was asked to scroll: the script's mistakes
-local scrolled = { }
 
 --- The script in a file: a Lua file as it is, the one kept
 --- inside a firmware file
@@ -38,34 +37,28 @@ local function scriptIn(name)
   return text
 end
 
---- Text the display scrolls
---- @param text string
-local function scroll(text)
-  table.insert(scrolled, text)
-  if SHOWN < #scrolled then
-    table.remove(scrolled, 1)
-  end
-end
-
---- A handler's mistake, said on the port and on the display
+--- A handler's mistake, said on the port and scrolled by on
+--- the display (lua_events_mistake)
 --- @param text string
 local function mistake(text)
   serial.send("\r\nRuntime error: " .. text .. "\r\n")
-  scroll(text)
+  display.scrollAsync(text, display.DEFAULT_SCROLL_SPEED)
 end
 
---- What stopped the script, on the display
+--- What stopped the script, scrolled by on the display, as
+--- source/main.cpp does
 --- @param title string
 --- @param err any
 local function fail(title, err)
-  scroll(title)
+  display.scroll(title, display.DEFAULT_SCROLL_SPEED)
   local text = events.textOf(err)
   if text then
-    scroll(text)
+    display.scroll(text, display.DEFAULT_SCROLL_SPEED)
   end
 end
 
 function love.update()
+  display.update()
   events.step()
 end
 
@@ -84,15 +77,16 @@ local function printLine(n, text)
 end
 
 function love.draw()
+  display.render(board.leds)
   board.draw()
   gfx.setColor(TEXT_COLOR)
   printLine(0, filename)
   printLine(1, events.now() .. " ms")
   printLine(2, serial.sent)
-  printLine(3, table.concat(scrolled, " "))
 end
 
 board.open()
+display.open()
 local env = script.open(MODULES)
 events.open(env, {
   source = microbit.DEVICE_ID_SERIAL,

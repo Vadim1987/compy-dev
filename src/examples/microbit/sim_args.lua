@@ -8,13 +8,34 @@ local args = { }
 args.UINT32 = 4294967296
 
 --- Stop with the board's words for a wrong argument
+--- (luaL_argerror)
+--- @param n integer which argument
+--- @param fname string the function's name
+--- @param message string what is wrong
+local function argError(n, fname, message)
+  local text = "bad argument #%d to '%s' (%s)"
+  error(text:format(n, fname, message), 0)
+end
+
+--- An argument of the wrong type
 --- @param n integer which argument
 --- @param fname string the function's name
 --- @param expected string what it takes
 --- @param got any what it was given
 local function wrong(n, fname, expected, got)
-  local text = "bad argument #%d to '%s' (%s expected, got %s)"
-  error(text:format(n, fname, expected, type(got)), 0)
+  argError(n, fname, expected .. " expected, got " .. type(got))
+end
+
+--- Stop with the board's words when cond does not hold
+--- (luaL_argcheck)
+--- @param cond boolean
+--- @param n integer which argument
+--- @param fname string the function's name
+--- @param message string what is wrong
+function args.check(cond, n, fname, message)
+  if not cond then
+    argError(n, fname, message)
+  end
 end
 
 --- A number, or a string that reads as one, as an integer: cut
@@ -30,6 +51,20 @@ function args.integer(value, n, fname)
   end
   local whole = math.modf(number)
   return whole
+end
+
+--- An optional integer: the default when none is given
+--- (luaL_optint)
+--- @param value any
+--- @param default integer
+--- @param n integer which argument
+--- @param fname string the function's name
+--- @return integer
+function args.optInteger(value, default, n, fname)
+  if value == nil then
+    return default
+  end
+  return args.integer(value, n, fname)
 end
 
 --- A string, or a number as its text

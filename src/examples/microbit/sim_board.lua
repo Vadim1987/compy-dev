@@ -11,6 +11,7 @@ local draw_pcb = require("sim_pcb")
 local parts = require("sim_pcb_parts")
 local events = require("sim_events")
 local serial = require("sim_serial")
+local image = require("sim_image")
 
 local board = { }
 
@@ -18,9 +19,6 @@ local board = { }
 board.WIDTH = 1024
 board.HEIGHT = 425
 
--- How bright an LED of the matrix is, 0 to BRIGHTEST, as the
--- display counts it
-local BRIGHTEST = 255
 -- An LED off, and fully on, as the SVG has them
 local LED_OFF = {
   0.302,
@@ -211,9 +209,10 @@ local function mix(from, to, t)
   return from + (to - from) * t
 end
 
---- @param brightness integer 0 to BRIGHTEST
+--- @param brightness number 0 to a fully lit pixel, image.LIT,
+--- as the display gives it
 local function setLedColor(brightness)
-  local t = brightness / BRIGHTEST
+  local t = brightness / image.LIT
   gfx.setColor(
     mix(LED_OFF[1], LED_ON[1], t),
     mix(LED_OFF[2], LED_ON[2], t),

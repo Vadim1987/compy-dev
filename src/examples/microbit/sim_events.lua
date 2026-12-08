@@ -32,6 +32,8 @@
 
 local events = { }
 
+-- Where an event's timestamp, in microseconds, wraps: 2^32
+local STAMP_WRAP = 4294967296
 -- How long a sleep that handles events sleeps at a time, in ms
 local SLICE = 10
 -- How many events wait at most
@@ -79,6 +81,16 @@ end
 --- @param ms integer
 local function pause(ms)
   coroutine.yield(ms)
+end
+
+--- The call waits, a frame at a time, while busy() holds,
+--- handling no events, as a blocking call of the board's
+--- display waits
+--- @param busy function
+function events.waitWhile(busy)
+  while busy() do
+    pause(0)
+  end
 end
 
 --- A call to the board, past a frame's time since the call last
@@ -184,6 +196,18 @@ function events.start(f)
   call = coroutine.create(f)
   debug.setfenv(call, env)
   wake = events.now()
+end
+
+--- An event of the board's own comes now, stamped in
+--- microseconds, as CODAL stamps it, cut to 32 bits
+--- @param source integer
+--- @param value integer
+function events.raise(source, value)
+  events.arrived({
+    source = source,
+    value = value,
+    timestamp = events.now() * 1000 % STAMP_WRAP
+  })
 end
 
 --- An event comes: handled at once in a call of its own when
