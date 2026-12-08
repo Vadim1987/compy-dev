@@ -25,6 +25,7 @@ describe("micro:bit simulator display #microbit", function()
     events.open(env, { source = 12, value = 2, timestamp = 0 },
       function() end)
     display.open()
+    require("sim_pins").open()
     script.boot(source, function(title, err)
       failed[#failed + 1] = title .. tostring(err)
     end)
@@ -71,7 +72,7 @@ describe("micro:bit simulator display #microbit", function()
     }
     for _, name in ipairs({ "sim_events", "sim_script",
       "sim_microbit", "sim_display", "sim_microbit_display",
-      "sim_image" }) do
+      "sim_image", "sim_pins", "sim_buttons" }) do
       package.loaded[name] = nil
     end
     events = require("sim_events")

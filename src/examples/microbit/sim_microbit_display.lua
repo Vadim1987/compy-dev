@@ -37,13 +37,8 @@ function m.getBrightness()
   return display.brightness
 end
 
-function m.enable()
-  display.enabled = true
-end
-
-function m.disable()
-  display.enabled = false
-end
+m.enable = display.enable
+m.disable = display.disable
 
 function m.screenShot()
   return image.toScript(display.image)

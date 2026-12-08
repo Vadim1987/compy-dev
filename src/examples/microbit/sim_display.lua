@@ -8,6 +8,7 @@
 local events = require("sim_events")
 local image = require("sim_image")
 local microbit = require("sim_microbit")
+local pins = require("sim_pins")
 
 local display = { }
 
@@ -414,15 +415,33 @@ function display.setBrightness(b)
   return true
 end
 
+--- The display drives the matrix again: it takes the matrix's
+--- pins (NRF52LEDMatrix::enable)
+function display.enable()
+  if not display.enabled then
+    pins.takeMatrixPins()
+    display.enabled = true
+  end
+end
+
+--- The display stops: it lets the matrix's pins go
+--- (NRF52LEDMatrix::disable)
+function display.disable()
+  if display.enabled then
+    pins.freeMatrixPins()
+    display.enabled = false
+  end
+end
+
 --- Asleep, the display is off; awake again, it is on when it
 --- was on before it slept
 --- @param sleep boolean
 function display.setSleep(sleep)
   if sleep then
     was_enabled = display.enabled
-    display.enabled = false
+    display.disable()
   elseif was_enabled then
-    display.enabled = true
+    display.enable()
   end
 end
 

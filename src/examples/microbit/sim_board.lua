@@ -5,13 +5,15 @@
 -- on, is the PCB's own. sim_pcb.lua draws the PCB, once, into a
 -- canvas; sim_pcb_parts.lua draws each part, in the colour
 -- given here. svg2love makes both from the SVG
--- (doc/examples/microbit).
+-- (doc/examples/microbit). The board also knows where its
+-- buttons, its logo and its pins are, for the mouse.
 
 local draw_pcb = require("sim_pcb")
 local parts = require("sim_pcb_parts")
 local events = require("sim_events")
 local serial = require("sim_serial")
 local image = require("sim_image")
+local pins = require("sim_pins")
 
 local board = { }
 
@@ -164,6 +166,77 @@ addPad("GND", 439.16)
 local PAD_Y = 324.75
 local PAD_WIDTH = 47.82
 local PAD_HEIGHT = 85.82
+-- The narrow strips: where they are, and their size
+local STRIP_Y = 362.31
+local STRIP_WIDTH = 8.37
+local STRIP_HEIGHT = 48.25
+-- What a click reaches: each a box on the drawing, with the
+-- name of what is there: "A", "B", "LOGO", "RESET", or the
+-- name of a strip
+local PLACES = { }
+
+--- @param name string
+--- @param x number the box's left edge
+--- @param y number its top
+--- @param width number
+--- @param height number
+local function addPlace(name, x, y, width, height)
+  table.insert(PLACES, {
+    name = name,
+    left = x,
+    top = y,
+    right = x + width,
+    bottom = y + height
+  })
+end
+
+addPlace("A", 49.95, 199.95, 52.61, 52.75)
+addPlace("B", 424.02, 199.95, 52.62, 52.75)
+addPlace("LOGO", 225.4, 79.11, 83.3, 47.72)
+addPlace("RESET", 824.41, 27.24, 52.62, 52.76)
+
+for _, pad in ipairs(PADS) do
+  addPlace(pad.name, pad.x, PAD_Y, PAD_WIDTH, PAD_HEIGHT)
+end
+
+--- A big pad of the back, the same size as the front's
+--- @param name string
+--- @param x number its left edge
+local function addBackPad(name, x)
+  addPlace(name, x, PAD_Y, PAD_WIDTH, PAD_HEIGHT)
+end
+
+addBackPad("P0", 935.48)
+addBackPad("P1", 841.63)
+addBackPad("P2", 735.7)
+addBackPad("3V", 629.77)
+addBackPad("GND", 535.92)
+
+--- A pin's narrow strips, front and back
+--- @param name string
+--- @param front number the front one's left edge
+--- @param back number the back one's
+local function addPinStrips(name, front, back)
+  addPlace(name, front, STRIP_Y, STRIP_WIDTH, STRIP_HEIGHT)
+  addPlace(name, back, STRIP_Y, STRIP_WIDTH, STRIP_HEIGHT)
+end
+
+addPinStrips("P3", 30.51, 984.02)
+addPinStrips("P4", 88.14, 926.4)
+addPinStrips("P5", 100.22, 914.32)
+addPinStrips("P6", 112.29, 902.25)
+addPinStrips("P7", 124.37, 890.17)
+addPinStrips("P8", 181.99, 832.54)
+addPinStrips("P9", 194.07, 820.47)
+addPinStrips("P10", 206.14, 808.39)
+addPinStrips("P11", 218.22, 796.32)
+addPinStrips("P12", 230.29, 784.25)
+addPinStrips("P13", 287.92, 726.62)
+addPinStrips("P14", 300, 714.54)
+addPinStrips("P15", 312.07, 702.47)
+addPinStrips("P16", 324.15, 690.39)
+addPinStrips("P19", 405.92, 608.61)
+addPinStrips("P20", 418, 596.54)
 
 --- The PCB, drawn once
 --- @return love.Canvas
@@ -193,12 +266,22 @@ local function darkMatrix()
   return leds
 end
 
---- The board starts afresh: the matrix dark, every pin an
---- input. board.outputs holds the level, 0 or 1, of each pin
---- set as an output, by its name; a pin not there is an input.
+--- The board starts afresh: the matrix dark
 function board.open()
   board.leds = darkMatrix()
-  board.outputs = { }
+end
+
+--- @param x number
+--- @param y number
+--- @return table? the place a click at x, y reaches
+function board.placeAt(x, y)
+  for _, place in ipairs(PLACES) do
+    local across = place.left <= x and x <= place.right
+    local down = place.top <= y and y <= place.bottom
+    if across and down then
+      return place
+    end
+  end
 end
 
 --- @param from number
@@ -248,7 +331,7 @@ local function serialColor()
 end
 
 --- A strip's colour: the power connector's at its voltage; a
---- pin's at its level when an output, its own when an input
+--- pin's at its level when an output, its own otherwise
 --- @param name string
 --- @param id string a part of the strip
 --- @return table
@@ -257,7 +340,7 @@ local function stripColor(name, id)
   if power then
     return power
   end
-  local level = board.outputs[name]
+  local level = pins.outputLevel(pins.by_name[name])
   if level then
     return LEVEL[level]
   end

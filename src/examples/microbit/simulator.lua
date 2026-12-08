@@ -2,13 +2,17 @@
 -- as run(nil, "simulator.lua", file): the script in the file,
 -- or
 -- the one a firmware file keeps, runs here as on the board.
--- Esc ends the simulation.
+-- The mouse presses the board's buttons and drives its pins;
+-- the reset button on the back starts the board again. Esc ends
+-- the simulation.
 
 local events = require("sim_events")
 local script = require("sim_script")
 local serial = require("sim_serial")
 local board = require("sim_board")
 local display = require("sim_display")
+local pins = require("sim_pins")
+local mouse = require("sim_mouse")
 local microbit = require("sim_microbit")
 local hex = require("hex")
 
@@ -17,13 +21,16 @@ local filename = ...
 -- The board's modules the simulator has, by name
 local MODULES = {
   microbit = microbit,
-  ["microbit.display"] = require("sim_microbit_display")
+  ["microbit.display"] = require("sim_microbit_display"),
+  ["microbit.io"] = require("sim_microbit_io")
 }
 -- Where the screen's text starts, under the board, and its
 -- colour
 local TEXT_X = 10
 local TEXT_Y = board.HEIGHT + 10
 local TEXT_COLOR = Color[Color.white + Color.bright]
+-- The mouse button that presses: the primary one
+local PRESS = 1
 
 --- The script in a file: a Lua file as it is, the one kept
 --- inside a firmware file
@@ -57,9 +64,50 @@ local function fail(title, err)
   end
 end
 
+local source = scriptIn(filename)
+
+--- The board starts, or starts again: everything afresh, and
+--- the script from its beginning. What it sent through the port
+--- stays sent.
+local function start()
+  board.open()
+  display.open()
+  pins.open()
+  local env = script.open(MODULES)
+  events.open(env, {
+    source = microbit.DEVICE_ID_SERIAL,
+    value = microbit.CODAL_SERIAL_EVT_HEAD_MATCH,
+    timestamp = 0
+  }, mistake)
+  script.boot(source, fail)
+end
+
 function love.update()
   display.update()
+  pins.update()
   events.step()
+end
+
+function love.mousepressed(x, y, button)
+  local place = board.placeAt(x, y)
+  if button ~= PRESS or not place then
+    return
+  end
+  if place.name == "RESET" then
+    start()
+  else
+    mouse.press(place, y)
+  end
+end
+
+function love.mousemoved(_, y)
+  mouse.move(y)
+end
+
+function love.mousereleased(_, _, button)
+  if button == PRESS then
+    mouse.release()
+  end
 end
 
 function love.keypressed(key)
@@ -85,12 +133,4 @@ function love.draw()
   printLine(2, serial.sent)
 end
 
-board.open()
-display.open()
-local env = script.open(MODULES)
-events.open(env, {
-  source = microbit.DEVICE_ID_SERIAL,
-  value = microbit.CODAL_SERIAL_EVT_HEAD_MATCH,
-  timestamp = 0
-}, mistake)
-script.boot(scriptIn(filename), fail)
+start()

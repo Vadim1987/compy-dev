@@ -8,7 +8,7 @@ package.path = "./src/examples/microbit/?.lua;" .. package.path
 require("util.color")
 
 describe("micro:bit simulator board #microbit", function()
-  local board, serial, clock, drawn, color
+  local board, serial, pins, clock, drawn, color
 
   -- a stand-in for love.graphics: every call does nothing, but
   -- setColor, whose colour is kept
@@ -49,7 +49,8 @@ describe("micro:bit simulator board #microbit", function()
       graphics = { shape2d = require("util.graphics.shape2d") }
     }
     for _, name in ipairs({ "sim_events", "sim_serial",
-      "sim_board", "sim_pcb", "sim_pcb_parts" }) do
+      "sim_board", "sim_pcb", "sim_pcb_parts", "sim_pins",
+      "sim_buttons" }) do
       package.loaded[name] = nil
     end
     local parts = require("sim_pcb_parts")
@@ -58,6 +59,8 @@ describe("micro:bit simulator board #microbit", function()
     end
     require("sim_events").open({ }, { }, function() end)
     serial = require("sim_serial")
+    pins = require("sim_pins")
+    pins.open()
     board = require("sim_board")
     board.open()
   end)
@@ -81,12 +84,22 @@ describe("micro:bit simulator board #microbit", function()
   end)
 
   it("colours an output pin by its level", function()
-    board.outputs.P3 = 1
-    board.outputs.P4 = 0
+    pins.setDigitalValue(pins.by_name.P3, 1)
+    pins.setDigitalValue(pins.by_name.P4, 0)
     local seen = draw()
     near(seen.path1293, { 0.831, 0, 0 })
     near(seen.path869, { 0.831, 0, 0 })
     near(seen.path1291, { 0, 0.333, 0.831 })
+  end)
+
+  it("finds what a click reaches", function()
+    assert.are.equal("A", board.placeAt(75, 225).name)
+    assert.are.equal("RESET", board.placeAt(850, 50).name)
+    assert.are.equal("P0", board.placeAt(60, 380).name)
+    assert.are.equal("P0", board.placeAt(960, 330).name)
+    assert.are.equal("P5", board.placeAt(104, 400).name)
+    assert.are.equal("P20", board.placeAt(600, 370).name)
+    assert.is_nil(board.placeAt(512, 200))
   end)
 
   it("lights the serial LED while bytes go through", function()
