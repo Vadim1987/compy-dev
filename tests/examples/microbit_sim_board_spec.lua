@@ -59,6 +59,7 @@ describe("micro:bit simulator board #microbit", function()
     end
     require("sim_events").open({ }, { }, function() end)
     serial = require("sim_serial")
+    serial.open()
     pins = require("sim_pins")
     pins.open()
     board = require("sim_board")
@@ -103,7 +104,16 @@ describe("micro:bit simulator board #microbit", function()
   end)
 
   it("lights the serial LED while bytes go through", function()
-    serial.send("hi")
+    serial.send("hi", false)
+    clock = clock + 0.001
+    serial.update()
+    near(draw().rect653, { 1, 0.8, 0 })
+    clock = clock + 0.2
+    near(draw().rect653, { 0.302, 0.302, 0.302 })
+  end)
+
+  it("lights the serial LED as bytes come in", function()
+    serial.receive("x")
     near(draw().rect653, { 1, 0.8, 0 })
     clock = clock + 0.2
     near(draw().rect653, { 0.302, 0.302, 0.302 })

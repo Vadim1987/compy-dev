@@ -1,10 +1,12 @@
 -- The micro:bit simulator. sim(file) in the tools is to run it
 -- as run(nil, "simulator.lua", file): the script in the file,
--- or
--- the one a firmware file keeps, runs here as on the board.
+-- or the one a firmware file keeps, runs here as on the board.
 -- The mouse presses the board's buttons and drives its pins;
--- the reset button on the back starts the board again. Esc ends
--- the simulation.
+-- the reset button on the back starts the board again. What
+-- the board sends out through its USB serial port shows under
+-- it, as a hex dump or as lines of text, Tab switching them,
+-- the wheel and PageUp and PageDown scrolling them; what is
+-- typed in the field goes in. Esc ends the simulation.
 
 local events = require("sim_events")
 local script = require("sim_script")
@@ -13,6 +15,8 @@ local board = require("sim_board")
 local display = require("sim_display")
 local pins = require("sim_pins")
 local mouse = require("sim_mouse")
+local dump = require("sim_hexdump")
+local lines = require("sim_lines")
 local microbit = require("sim_microbit")
 local hex = require("hex")
 
@@ -22,15 +26,15 @@ local filename = ...
 local MODULES = {
   microbit = microbit,
   ["microbit.display"] = require("sim_microbit_display"),
-  ["microbit.io"] = require("sim_microbit_io")
+  ["microbit.io"] = require("sim_microbit_io"),
+  ["microbit.serial"] = require("sim_microbit_serial")
 }
--- Where the screen's text starts, under the board, and its
--- colour
-local TEXT_X = 10
-local TEXT_Y = board.HEIGHT + 10
-local TEXT_COLOR = Color[Color.white + Color.bright]
 -- The mouse button that presses: the primary one
 local PRESS = 1
+-- What shows under the board: the dump, or the lines; and how
+-- far back from their last it is scrolled, in rows
+local view = dump
+local back = 0
 
 --- The script in a file: a Lua file as it is, the one kept
 --- inside a firmware file
@@ -48,7 +52,7 @@ end
 --- the display (lua_events_mistake)
 --- @param text string
 local function mistake(text)
-  serial.send("\r\nRuntime error: " .. text .. "\r\n")
+  serial.send("\r\nRuntime error: " .. text .. "\r\n", true)
   display.scrollAsync(text, display.DEFAULT_SCROLL_SPEED)
 end
 
@@ -73,6 +77,7 @@ local function start()
   board.open()
   display.open()
   pins.open()
+  serial.open()
   local env = script.open(MODULES)
   events.open(env, {
     source = microbit.DEVICE_ID_SERIAL,
@@ -86,6 +91,7 @@ function love.update()
   display.update()
   pins.update()
   events.step()
+  serial.update()
 end
 
 function love.mousepressed(x, y, button)
@@ -110,27 +116,60 @@ function love.mousereleased(_, _, button)
   end
 end
 
-function love.keypressed(key)
-  if key == "escape" then
-    stop()
-  end
+--- Rows further back, or nearer the last when by is less than 0
+--- @param by integer
+local function scroll(by)
+  back = math.max(0, back + by)
 end
 
---- A line of the screen's text, the first numbered 0
---- @param n integer
+function love.wheelmoved(_, dy)
+  scroll(dy)
+end
+
+-- What the keys taken from the field do
+local KEYS = { }
+
+KEYS.escape = stop
+
+function KEYS.tab()
+  view = view == dump and lines or dump
+  back = 0
+end
+
+function KEYS.pageup()
+  scroll(dump.ROWS)
+end
+
+function KEYS.pagedown()
+  scroll(-dump.ROWS)
+end
+
+--- The keys in KEYS are taken; every other key is the field's
+--- @param key string
+--- @return boolean taken
+function compy.input.hooks.keypressed(key)
+  local act = KEYS[key]
+  if act then
+    act()
+  end
+  return act ~= nil
+end
+
+--- A line typed in the field goes in through the port, as a
+--- terminal sends it: its lines ended with CR
 --- @param text string
-local function printLine(n, text)
-  local height = gfx.getFont():getHeight()
-  gfx.print(text, TEXT_X, TEXT_Y + n * height)
+local function typed(text)
+  serial.receive(text:gsub("\n", "\r") .. "\r")
 end
 
 function love.draw()
   display.render(board.leds)
   board.draw()
-  gfx.setColor(TEXT_COLOR)
-  printLine(0, filename)
-  printLine(1, events.now() .. " ms")
-  printLine(2, serial.sent)
+  back = view.draw(0, board.HEIGHT, back)
 end
 
+compy.input.show({
+  prompt = "serial",
+  on_text_entered = typed
+})
 start()
