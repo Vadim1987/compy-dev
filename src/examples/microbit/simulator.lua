@@ -1,5 +1,5 @@
--- The micro:bit simulator. sim(file) in the tools is to run it
--- as run(nil, "simulator.lua", file): the script in the file,
+-- The micro:bit simulator. sim(file) in the tools runs it as
+-- run(nil, "simulator.lua", file): the script in the file,
 -- or the one a firmware file keeps, runs here as on the board.
 -- The mouse presses the board's buttons and drives its pins;
 -- the reset button on the back starts the board again. What
@@ -52,18 +52,6 @@ local PRESS = 1
 local view = dump
 local back = 0
 
---- The script in a file: a Lua file as it is, the one kept
---- inside a firmware file
---- @param name string
---- @return string
-local function scriptIn(name)
-  local text = readfile(name)
-  if name:lower():match("%.hex$") then
-    return hex.script(hex.parse(text))
-  end
-  return text
-end
-
 --- A handler's mistake, said on the port and scrolled by on
 --- the display (lua_events_mistake)
 --- @param text string
@@ -84,7 +72,17 @@ local function fail(title, err)
   end
 end
 
-local source = scriptIn(filename)
+-- The script: a Lua file as it is, or the one a firmware file
+-- keeps. Without the file there is nothing to run: readfile has
+-- said so, and the simulation ends before it starts.
+local content = readfile(filename)
+if not content then
+  return
+end
+local source = content
+if filename:lower():match("%.hex$") then
+  source = hex.script(hex.parse(content))
+end
 
 --- The board's parts as it starts them: simboard.lua read
 --- again, and a new seed for the random numbers
