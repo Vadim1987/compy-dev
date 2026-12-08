@@ -1,11 +1,13 @@
 -- The microbit.display module of the simulated board: each
 -- function as source/codal-lua.cpp in microbit-lua has it, its
 -- arguments read in the same order, with the same defaults.
--- sim_display.lua does what CODAL does with them.
+-- sim_display.lua does what CODAL does with them. The light
+-- level is the one simboard.lua gives (sim_sensors.lua).
 
 local args = require("sim_args")
 local image = require("sim_image")
 local display = require("sim_display")
+local sensors = require("sim_sensors")
 
 local m = { }
 
@@ -54,6 +56,11 @@ end
 
 function m.clear()
   image.clear(display.image)
+end
+
+--- @return integer the light level, 0 to 255
+function m.readLightLevel()
+  return sensors.light
 end
 
 function m.setSleep(...)

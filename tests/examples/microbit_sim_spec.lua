@@ -35,7 +35,9 @@ describe("micro:bit simulator #microbit", function()
   local function boot(source)
     local env = script.open({
       microbit = require("sim_microbit"),
-      ["microbit.display"] = { show = function() end }
+      ["microbit.display"] = { show = function() end },
+      ["microbit.audio"] = require("sim_microbit_audio"),
+      planetx = false
     })
     events.open(env, { source = PORT.source, value = PORT.value,
       timestamp = 0 }, say)
@@ -71,7 +73,7 @@ describe("micro:bit simulator #microbit", function()
       timer = { getTime = function() return clock end }
     }
     for _, name in ipairs({ "sim_events", "sim_script",
-      "sim_microbit" }) do
+      "sim_microbit", "sim_random", "sim_microbit_audio" }) do
       package.loaded[name] = nil
     end
     events = require("sim_events")
@@ -240,9 +242,9 @@ describe("micro:bit simulator #microbit", function()
   end)
 
   it("says a module the board does not have", function()
-    boot([[require("planetx")]])
+    boot([[require("camera")]])
     run(20)
-    assert.are.equal("Lua error! module 'planetx' not found",
+    assert.are.equal("Lua error! module 'camera' not found",
       failed[1])
   end)
 
@@ -373,5 +375,57 @@ describe("micro:bit simulator #microbit", function()
     ]])
     run(100)
     assert.is_nil(env.done)
+  end)
+
+  it("draws the board's random numbers after a seed", function()
+    local env = boot([[
+      local mb = require("microbit")
+      mb.seedRandom(42)
+      drawn = { }
+      for i = 1, 10 do
+        drawn[i] = mb.random(10)
+      end
+      none = mb.random(0)
+    ]])
+    run(20)
+    assert.are.same({ 8, 0, 0, 0, 0, 0, 1, 6, 8, 5 }, env.drawn)
+    assert.are.equal(-1001, env.none)
+  end)
+
+  it("says what the simulator does not have", function()
+    boot([[require("planetx")]])
+    run(20)
+    boot([[require("microbit").panic(20)]])
+    run(20)
+    assert.are.same({
+      "Lua error! module 'planetx' is not supported in the"
+        .. " simulator",
+      "Lua error! panic is not supported in the simulator"
+    }, failed)
+  end)
+
+  it("plays the built-in sounds, and no other", function()
+    local played = 0
+    local giggle = function() played = played + 1 end
+    _G.compy = { audio = { ubit_giggle = giggle } }
+    local env = boot([[
+      local audio = require("microbit.audio")
+      audio.express("giggle")
+      ok, err = pcall(audio.express, "010230988019008440044")
+    ]])
+    run(20)
+    assert.are.equal(1, played)
+    assert.are.equal("express takes only the built-in sounds in"
+      .. " the simulator", env.err)
+  end)
+
+  it("asks for the board to start again on reset", function()
+    local env = boot([[
+      require("microbit").reset()
+      after = true
+    ]])
+    run(50)
+    assert.is_true(events.reset_asked)
+    assert.is_nil(env.after)
   end)
 end)

@@ -1,12 +1,14 @@
 -- The microbit.serial module of the simulated board: each
 -- function as source/codal-lua.cpp in microbit-lua has it, but
--- redirect, which would take the port off USB. A function
+-- redirect, which would take the port off USB, and which the
+-- simulator does not have. A function
 -- whose name ends in Async does not wait; the others wait, as
 -- CODAL's SYNC_SLEEP does. sim_serial.lua does what CODAL does
 -- with the port.
 
 local args = require("sim_args")
 local serial = require("sim_serial")
+local unsupported = require("sim_unsupported")
 
 local m = { }
 
@@ -144,5 +146,7 @@ end
 function m.txInUse()
   return false
 end
+
+unsupported.add(m, "redirect")
 
 return m

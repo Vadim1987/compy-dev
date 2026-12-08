@@ -18,17 +18,33 @@ local mouse = require("sim_mouse")
 local dump = require("sim_hexdump")
 local lines = require("sim_lines")
 local microbit = require("sim_microbit")
+local sensors = require("sim_sensors")
 local hex = require("hex")
 
 local filename = ...
 
 -- The board's modules the simulator has, by name
-local MODULES = {
-  microbit = microbit,
-  ["microbit.display"] = require("sim_microbit_display"),
-  ["microbit.io"] = require("sim_microbit_io"),
-  ["microbit.serial"] = require("sim_microbit_serial")
-}
+local MODULES = { }
+MODULES.microbit = microbit
+MODULES["microbit.display"] = require("sim_microbit_display")
+MODULES["microbit.io"] = require("sim_microbit_io")
+MODULES["microbit.serial"] = require("sim_microbit_serial")
+MODULES["microbit.audio"] = require("sim_microbit_audio")
+MODULES["microbit.accelerometer"] = require(
+  "sim_microbit_accelerometer"
+)
+MODULES["microbit.compass"] = require("sim_microbit_compass")
+MODULES["microbit.thermometer"] = require(
+  "sim_microbit_thermometer"
+)
+MODULES["microbit.radio"] = require("sim_microbit_radio")
+-- The board's modules the simulator does not have
+local NOT_SIMULATED = "microbit.i2c microbit.ble.uart" ..
+    " planetx neopixel tpbot robot tpbot2 joystick nezha2"
+-- Each of them is false: require says it is not supported
+for name in NOT_SIMULATED:gmatch("%S+") do
+  MODULES[name] = false
+end
 -- The mouse button that presses: the primary one
 local PRESS = 1
 -- What shows under the board: the dump, or the lines; and how
@@ -70,14 +86,22 @@ end
 
 local source = scriptIn(filename)
 
---- The board starts, or starts again: everything afresh, and
---- the script from its beginning. What it sent through the port
---- stays sent.
-local function start()
+--- The board's parts as it starts them: simboard.lua read
+--- again, and a new seed for the random numbers
+local function openBoard()
   board.open()
   display.open()
   pins.open()
   serial.open()
+  sensors.open()
+  microbit.seedRandom()
+end
+
+--- The board starts, or starts again: everything afresh, and
+--- the script from its beginning. What it sent through the port
+--- stays sent.
+local function start()
+  openBoard()
   local env = script.open(MODULES)
   events.open(env, {
     source = microbit.DEVICE_ID_SERIAL,
@@ -91,6 +115,9 @@ function love.update()
   display.update()
   pins.update()
   events.step()
+  if events.reset_asked then
+    start()
+  end
   serial.update()
 end
 

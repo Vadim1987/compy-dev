@@ -2,9 +2,11 @@
 -- as source/codal-lua.cpp in microbit-lua has it, its arguments
 -- read in the same order. A pin is a handle a script gets from
 -- getPin; sim_pins.lua does what CODAL does with the pin.
+-- Servos and pulses the simulator does not have.
 
 local args = require("sim_args")
 local pins = require("sim_pins")
+local unsupported = require("sim_unsupported")
 
 local m = { }
 
@@ -168,5 +170,8 @@ end
 function m.disconnect(handle)
   pins.disconnect(pinArg(handle, "disconnect"))
 end
+
+unsupported.add(m, "setServoValue setServoPulseUs pulseUs" ..
+    " getPulseUs eventOnPulse")
 
 return m

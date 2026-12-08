@@ -69,6 +69,7 @@ function events.open(script_env, port_event, on_mistake)
   port_waiting = false
   started = love.timer.getTime()
   call = nil
+  events.reset_asked = false
 end
 
 --- Milliseconds since the board started
@@ -91,6 +92,18 @@ function events.waitWhile(busy)
   while busy() do
     pause(0)
   end
+end
+
+--- @return boolean asked whether microbit.reset was called
+local function resetAsked()
+  return events.reset_asked
+end
+
+--- microbit.reset: the call waits for good, and the simulator
+--- starts the board again (simulator.lua)
+function events.reset()
+  events.reset_asked = true
+  events.waitWhile(resetAsked)
 end
 
 --- A call to the board, past a frame's time since the call last

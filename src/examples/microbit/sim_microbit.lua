@@ -2,6 +2,9 @@
 
 local events = require("sim_events")
 local args = require("sim_args")
+local random = require("sim_random")
+local sensors = require("sim_sensors")
+local unsupported = require("sim_unsupported")
 
 local microbit = { }
 
@@ -48,6 +51,12 @@ microbit.DEVICE_BUTTON_EVT_DOUBLE_CLICK = 6
 microbit.MICROBIT_RADIO_EVT_DATAGRAM = 1
 microbit.CODAL_SERIAL_EVT_HEAD_MATCH = 2
 
+-- What codal::random gives when max is not above 0:
+-- DEVICE_INVALID_PARAMETER
+local INVALID_PARAMETER = -1001
+-- The clock's seconds in microseconds, for a seed from it
+local MICROSECONDS = 1000000
+
 --- The script waits ms milliseconds, handling the events that
 --- wait meanwhile, as on the board
 --- @param ms integer
@@ -60,5 +69,51 @@ end
 function microbit.systemTime()
   return events.now()
 end
+
+--- The board starts again, the script from its beginning
+--- (MicroBit::reset)
+function microbit.reset()
+  events.reset()
+end
+
+--- The random numbers' seed; with none, or 0, one from the
+--- clock, as the board takes one from its hardware generator
+--- @param seed integer?
+function microbit.seedRandom(seed)
+  seed = args.optInteger(seed, 0, 1, "seedRandom") % args.UINT32
+  if seed == 0 then
+    local now = math.floor(love.timer.getTime() * MICROSECONDS)
+    seed = now % args.UINT32
+  end
+  random.seed(seed)
+end
+
+--- A number from 0 to max - 1 (codal::random)
+--- @param max integer
+--- @return integer
+function microbit.random(max)
+  max = args.integer(max, 1, "random")
+  if max <= 0 then
+    return INVALID_PARAMETER
+  end
+  return random.below(max)
+end
+
+--- @return string the serial number simboard.lua gives
+function microbit.serialNumber()
+  return ("%d"):format(sensors.serial)
+end
+
+--- @return string the name simboard.lua gives
+function microbit.friendlyName()
+  return sensors.name
+end
+
+--- @return string the firmware's version simboard.lua gives
+function microbit.version()
+  return sensors.version
+end
+
+unsupported.add(microbit, "panic stackUsage stackReset")
 
 return microbit
