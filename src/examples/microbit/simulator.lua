@@ -7,6 +7,7 @@
 local events = require("sim_events")
 local script = require("sim_script")
 local serial = require("sim_serial")
+local board = require("sim_board")
 local microbit = require("sim_microbit")
 local hex = require("hex")
 
@@ -14,9 +15,10 @@ local filename = ...
 
 -- The board's modules the simulator has, by name
 local MODULES = { microbit = microbit }
--- Where the screen's text starts, and its colour
+-- Where the screen's text starts, under the board, and its
+-- colour
 local TEXT_X = 10
-local TEXT_Y = 10
+local TEXT_Y = board.HEIGHT + 10
 local TEXT_COLOR = Color[Color.white + Color.bright]
 -- How many of the texts the display scrolled are shown
 local SHOWN = 4
@@ -82,6 +84,7 @@ local function printLine(n, text)
 end
 
 function love.draw()
+  board.draw()
   gfx.setColor(TEXT_COLOR)
   printLine(0, filename)
   printLine(1, events.now() .. " ms")
@@ -89,6 +92,7 @@ function love.draw()
   printLine(3, table.concat(scrolled, " "))
 end
 
+board.open()
 local env = script.open(MODULES)
 events.open(env, {
   source = microbit.DEVICE_ID_SERIAL,
