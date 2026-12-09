@@ -180,6 +180,12 @@ function compy.input.hooks.keypressed(key)
   return act ~= nil
 end
 
+--- However the simulator stops, its picture goes with it: the
+--- canvas keeps a stopped program's last frame otherwise
+function compy.before_exit()
+  gfx.clear()
+end
+
 --- A line typed in the field goes in through the port, as a
 --- terminal sends it: its lines ended with CR
 --- @param text string
