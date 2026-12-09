@@ -36,8 +36,7 @@ describe("micro:bit simulator #microbit", function()
     local env = script.open({
       microbit = require("sim_microbit"),
       ["microbit.display"] = { show = function() end },
-      ["microbit.audio"] = require("sim_microbit_audio"),
-      planetx = false
+      ["microbit.audio"] = require("sim_microbit_audio")
     })
     events.open(env, { source = PORT.source, value = PORT.value,
       timestamp = 0 }, say)
@@ -392,17 +391,17 @@ describe("micro:bit simulator #microbit", function()
     assert.are.equal(-1001, env.none)
   end)
 
-  it("says what the simulator does not have", function()
-    boot([[require("planetx")]])
-    run(20)
-    boot([[require("microbit").panic(20)]])
-    run(20)
-    assert.are.same({
-      "Lua error! module 'planetx' is not supported in the"
-        .. " simulator",
-      "Lua error! panic is not supported in the simulator"
-    }, failed)
-  end)
+  it("says what the board does not have, and the simulator",
+    function()
+      boot([[require("microbit.ble.uart")]])
+      run(20)
+      boot([[require("microbit").panic(20)]])
+      run(20)
+      assert.are.same({
+        "Lua error! module 'microbit.ble.uart' not found",
+        "Lua error! panic is not supported in the simulator"
+      }, failed)
+    end)
 
   it("plays the built-in sounds, and no other", function()
     local played = 0

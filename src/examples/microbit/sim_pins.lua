@@ -8,6 +8,7 @@
 -- gets one. Changing a pin's mode lets go of its button, and of
 -- its events, as on the board.
 
+local args = require("sim_args")
 local events = require("sim_events")
 local buttons = require("sim_buttons")
 local microbit = require("sim_microbit")
@@ -201,6 +202,22 @@ function pins.open()
   end
   asTheBoardStarts()
   pwm_period = PWM_PERIOD
+end
+
+--- The pin a handle at argument 1 stands for, checked as
+--- luaL_checkPin checks it
+--- @param handle any
+--- @param fname string
+--- @return table
+function pins.arg(handle, fname)
+  local pin = pins.by_handle[handle]
+  args.check(
+    pin ~= nil,
+    1,
+    fname,
+    "lightuserdata expected, got " .. type(handle)
+  )
+  return pin
 end
 
 --- What the pin reads as a number: what drives it from outside,

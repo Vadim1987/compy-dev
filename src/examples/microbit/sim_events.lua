@@ -53,6 +53,8 @@ events.STALLED = ("busy for %d s without calling the board:" ..
 local env, port, mistake, line, started
 local running, sleep_handles, port_waiting
 local call, wake, resumed
+-- What waits to be called at a time of its own (events.after)
+local timers
 
 --- Start afresh: the script's globals, the port's event, and
 --- what to do with a handler's mistake
@@ -64,6 +66,7 @@ function events.open(script_env, port_event, on_mistake)
   port = port_event
   mistake = on_mistake
   line = { }
+  timers = { }
   running = false
   sleep_handles = false
   port_waiting = false
@@ -312,6 +315,27 @@ local function watch()
   end
   if STALL < love.timer.getTime() - resumed then
     error(events.STALLED, 0)
+  end
+end
+
+--- f is called once ms have passed, whatever the script does
+--- meanwhile, as the board's after() calls it from a fiber of
+--- its own
+--- @param ms integer
+--- @param f function
+function events.after(ms, f)
+  table.insert(timers, {
+    at = events.now() + ms,
+    f = f
+  })
+end
+
+--- The timers whose time has come, each called once
+function events.ring()
+  for i = #timers, 1, -1 do
+    if timers[i].at <= events.now() then
+      table.remove(timers, i).f()
+    end
   end
 end
 

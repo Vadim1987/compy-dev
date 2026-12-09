@@ -24,7 +24,7 @@ local hex = require("hex")
 
 local filename = ...
 
--- The board's modules the simulator has, by name
+-- The board's modules, by name
 local MODULES = { }
 MODULES.microbit = microbit
 MODULES["microbit.display"] = require("sim_microbit_display")
@@ -43,13 +43,10 @@ MODULES.tpbot = require("sim_tpbot")
 MODULES.tpbot2 = require("sim_tpbot2")
 MODULES.nezha2 = require("sim_nezha2")
 MODULES.robot = require("sim_robot")
--- The board's modules the simulator does not have
-local NOT_SIMULATED = "microbit.i2c microbit.ble.uart" ..
-    " planetx neopixel joystick"
--- Each of them is false: require says it is not supported
-for name in NOT_SIMULATED:gmatch("%S+") do
-  MODULES[name] = false
-end
+MODULES["microbit.i2c"] = require("sim_microbit_i2c")
+MODULES.planetx = require("sim_planetx")
+MODULES.neopixel = require("sim_neopixel")
+MODULES.joystick = require("sim_joystick")
 -- The mouse button that presses: the primary one
 local PRESS = 1
 -- How many of the lines typed are kept to walk back through,
@@ -130,6 +127,7 @@ function love.update()
   display.update()
   pins.update()
   robots.update()
+  events.ring()
   events.step()
   if events.reset_asked then
     start()

@@ -181,22 +181,14 @@ local function withApi(m, api)
   return setmetatable(m, { __index = lazyIndex(api) })
 end
 
--- What require says of a module of the board the simulator
--- does not have
-local UNSUPPORTED = "module '%s' is not supported in the" ..
-    " simulator"
-
 --- The simulator's API for a module of the board; for any other
---- name, the error that there is none
+--- name, the board's error that there is none
 --- @param name string
 --- @return table
 local function apiOf(name)
   local api = modules[name]
-  if api == nil then
-    error("module '" .. name .. "' not found", 0)
-  end
   if not api then
-    error(UNSUPPORTED:format(name), 0)
+    error("module '" .. name .. "' not found", 0)
   end
   return api
 end
@@ -307,8 +299,7 @@ end
 
 --- A fresh world for the script: the globals the board starts
 --- with, and require for the board's modules given
---- @param board_modules table each module's functions, by name;
---- false for a module of the board the simulator does not have
+--- @param board_modules table each module's functions, by name
 --- @return table env
 function script.open(board_modules)
   modules = board_modules
