@@ -1,6 +1,10 @@
 -- Arguments of the simulated board's functions, checked as the
 -- board's C code checks them (luaL_checkinteger and the like),
--- with the same words when one is wrong.
+-- with the same words when one is wrong. Each gives back what
+-- it checked; a function that has no use for the value calls
+-- it for the error alone, so that a wrong argument stops the
+-- script with the board's words even where the board's command
+-- goes no further.
 
 local args = { }
 
@@ -38,18 +42,41 @@ function args.check(cond, n, fname, message)
   end
 end
 
---- A number, or a string that reads as one, as an integer: cut
---- towards zero, as the board's C cast cuts it
+--- A number, or a string that reads as one (luaL_checknumber)
+--- @param value any
+--- @param n integer which argument
+--- @param fname string the function's name
+--- @return number
+function args.number(value, n, fname)
+  local number = tonumber(value)
+  if not number then
+    wrong(n, fname, "number", value)
+  end
+  return number
+end
+
+--- An optional number: the default when none is given
+--- (luaL_optnumber)
+--- @param value any
+--- @param default number
+--- @param n integer which argument
+--- @param fname string the function's name
+--- @return number
+function args.optNumber(value, default, n, fname)
+  if value == nil then
+    return default
+  end
+  return args.number(value, n, fname)
+end
+
+--- A number as an integer: cut towards zero, as the board's C
+--- cast cuts it
 --- @param value any
 --- @param n integer which argument
 --- @param fname string the function's name
 --- @return integer
 function args.integer(value, n, fname)
-  local number = tonumber(value)
-  if not number then
-    wrong(n, fname, "number", value)
-  end
-  local whole = math.modf(number)
+  local whole = math.modf(args.number(value, n, fname))
   return whole
 end
 

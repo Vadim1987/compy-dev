@@ -242,6 +242,20 @@ function events.arrived(e)
   end
 end
 
+--- Whether an event of source and value waits to be handled
+--- (lua_event_waits)
+--- @param source integer
+--- @param value integer
+--- @return boolean
+function events.waits(source, value)
+  for _, e in ipairs(line) do
+    if e.source == source and e.value == value then
+      return true
+    end
+  end
+  return false
+end
+
 --- The events that wait now, each handled to its end: those
 --- that come while their handlers run wait for the next look,
 --- so events that keep coming cannot hold a sleep

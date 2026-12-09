@@ -19,6 +19,7 @@ local dump = require("sim_hexdump")
 local lines = require("sim_lines")
 local microbit = require("sim_microbit")
 local sensors = require("sim_sensors")
+local robots = require("sim_robots")
 local hex = require("hex")
 
 local filename = ...
@@ -38,9 +39,13 @@ MODULES["microbit.thermometer"] = require(
   "sim_microbit_thermometer"
 )
 MODULES["microbit.radio"] = require("sim_microbit_radio")
+MODULES.tpbot = require("sim_tpbot")
+MODULES.tpbot2 = require("sim_tpbot2")
+MODULES.nezha2 = require("sim_nezha2")
+MODULES.robot = require("sim_robot")
 -- The board's modules the simulator does not have
 local NOT_SIMULATED = "microbit.i2c microbit.ble.uart" ..
-    " planetx neopixel tpbot robot tpbot2 joystick nezha2"
+    " planetx neopixel joystick"
 -- Each of them is false: require says it is not supported
 for name in NOT_SIMULATED:gmatch("%S+") do
   MODULES[name] = false
@@ -103,6 +108,7 @@ local function openBoard()
   pins.open()
   serial.open()
   sensors.open()
+  robots.open()
   microbit.seedRandom()
 end
 
@@ -123,6 +129,7 @@ end
 function love.update()
   display.update()
   pins.update()
+  robots.update()
   events.step()
   if events.reset_asked then
     start()

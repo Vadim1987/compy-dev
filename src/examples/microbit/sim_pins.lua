@@ -218,9 +218,11 @@ local function reading(pin)
   return pins.FULL
 end
 
+--- What the pin reads as a digital input, its mode left as it
+--- is
 --- @param pin table
 --- @return integer 0 or 1
-local function digitalReading(pin)
+function pins.level(pin)
   if reading(pin) < THRESHOLD then
     return 0
   end
@@ -276,7 +278,7 @@ function pins.getDigitalValue(pin)
     pins.disconnect(pin)
   end
   enterMode(pin, "digital_in")
-  return digitalReading(pin)
+  return pins.level(pin)
 end
 
 --- @param pin table
@@ -457,7 +459,7 @@ end
 --- changed since it was last looked at
 --- @param pin table
 local function lookForEdge(pin)
-  local level = digitalReading(pin)
+  local level = pins.level(pin)
   if level ~= pin.seen then
     pin.seen = level
     events.raise(pin.id, EDGE[level])
@@ -469,7 +471,7 @@ end
 function pins.update()
   for _, pin in ipairs(pins.list) do
     if pin.button then
-      buttons.look(pin.button, digitalReading(pin) == 0)
+      buttons.look(pin.button, pins.level(pin) == 0)
     end
     if pin.edges then
       lookForEdge(pin)
