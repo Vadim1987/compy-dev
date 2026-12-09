@@ -47,10 +47,21 @@ for name in NOT_SIMULATED:gmatch("%S+") do
 end
 -- The mouse button that presses: the primary one
 local PRESS = 1
+-- How many of the lines typed are kept to walk back through,
+-- and which way up and down past the field's edge walk them
+local RECALL = 100
+local STEP = {
+  up = -1,
+  down = 1
+}
 -- What shows under the board: the dump, or the lines; and how
 -- far back from their last it is scrolled, in rows
 local view = dump
 local back = 0
+-- The lines typed, newest last, and where the walk through
+-- them is: past the newest is the line being typed
+local typed_lines = { }
+local at = 1
 
 --- A handler's mistake, said on the port and scrolled by on
 --- the display (lua_events_mistake)
@@ -187,10 +198,30 @@ function compy.before_exit()
 end
 
 --- A line typed in the field goes in through the port, as a
---- terminal sends it: its lines ended with CR
+--- terminal sends it: its lines ended with CR. It is kept for
+--- the walk back, unless it is the newest kept again.
 --- @param text string
 local function typed(text)
+  if text ~= typed_lines[#typed_lines] then
+    table.insert(typed_lines, text)
+    if #typed_lines > RECALL then
+      table.remove(typed_lines, 1)
+    end
+  end
+  at = #typed_lines + 1
   serial.receive(text:gsub("\n", "\r") .. "\r")
+end
+
+--- Up and down past the field's edge walk through the lines
+--- typed, as in the terminal project: up to the oldest, down
+--- past the newest to an empty line; left and right do not
+--- @param dir string
+local function walk(dir)
+  local step = STEP[dir]
+  if step then
+    at = math.max(1, math.min(at + step, #typed_lines + 1))
+    compy.input.set_text(typed_lines[at] or "")
+  end
 end
 
 function love.draw()
@@ -201,6 +232,7 @@ end
 
 compy.input.show({
   prompt = "serial",
-  on_text_entered = typed
+  on_text_entered = typed,
+  on_limit_reached = walk
 })
 start()
