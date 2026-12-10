@@ -93,6 +93,19 @@ describe("micro:bit simulator board #microbit", function()
     near(seen.path1291, { 0, 0.333, 0.831 })
   end)
 
+  it("colours an input by what the mouse drives it to",
+    function()
+      local p0 = pins.by_name.P0
+      pins.drive(p0, pins.FULL)
+      near(draw().path909, { 0.831, 0, 0 })
+      pins.drive(p0, 0)
+      near(draw().path909, { 0, 0.333, 0.831 })
+      pins.drive(p0, 341)
+      near(draw().path909, { 0.277, 0.222, 0.554 })
+      pins.drive(p0, nil)
+      near(draw().path909, { 0.831, 0.667, 0 })
+    end)
+
   it("finds what a click reaches", function()
     assert.are.equal("A", board.placeAt(75, 225).name)
     assert.are.equal("RESET", board.placeAt(850, 50).name)

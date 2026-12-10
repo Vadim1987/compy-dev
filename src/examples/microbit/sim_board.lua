@@ -284,23 +284,24 @@ function board.placeAt(x, y)
   end
 end
 
---- @param from number
---- @param to number
---- @param t number how far from from to to, 0 to 1
---- @return number
-local function mix(from, to, t)
-  return from + (to - from) * t
+--- A colour t of the way from one to another
+--- @param from table
+--- @param to table
+--- @param t number how far, 0 to 1
+--- @return number r
+--- @return number g
+--- @return number b
+local function blend(from, to, t)
+  local r = from[1] + (to[1] - from[1]) * t
+  local g = from[2] + (to[2] - from[2]) * t
+  local b = from[3] + (to[3] - from[3]) * t
+  return r, g, b
 end
 
 --- @param brightness number 0 to a fully lit pixel, image.LIT,
 --- as the display gives it
 local function setLedColor(brightness)
-  local t = brightness / image.LIT
-  gfx.setColor(
-    mix(LED_OFF[1], LED_ON[1], t),
-    mix(LED_OFF[2], LED_ON[2], t),
-    mix(LED_OFF[3], LED_ON[3], t)
-  )
+  gfx.setColor(blend(LED_OFF, LED_ON, brightness / image.LIT))
 end
 
 local function drawMatrix()
@@ -330,21 +331,38 @@ local function serialColor()
   return LED_OFF
 end
 
---- A strip's colour: the power connector's at its voltage; a
---- pin's at its level when an output, its own otherwise
+--- What the mouse drives an input to, as a colour from 0 V's to
+--- 3 V's: an analog value between them is a blend of the two
+--- @param value integer 0 to pins.FULL
+--- @return table
+local function drivenColor(value)
+  return { blend(LOW, HIGH, value / pins.FULL) }
+end
+
+--- A pin's strip's colour: its level's when an output; what the
+--- mouse drives it to while held; its own otherwise
+--- @param pin table
+--- @param id string a part of the strip
+--- @return table
+local function pinColor(pin, id)
+  local level = pins.outputLevel(pin)
+  if level then
+    return LEVEL[level]
+  end
+  if pin.outside then
+    return drivenColor(pin.outside)
+  end
+  return parts[id].color
+end
+
+--- A strip's colour: the power connector's at its voltage, a
+--- pin's as the pin is
 --- @param name string
 --- @param id string a part of the strip
 --- @return table
 local function stripColor(name, id)
-  local power = POWER_CONNECTOR[name]
-  if power then
-    return power
-  end
-  local level = pins.outputLevel(pins.by_name[name])
-  if level then
-    return LEVEL[level]
-  end
-  return parts[id].color
+  local pin = pins.by_name[name]
+  return POWER_CONNECTOR[name] or pinColor(pin, id)
 end
 
 local function drawStrips()
