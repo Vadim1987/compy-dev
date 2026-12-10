@@ -109,10 +109,11 @@ local function openBoard()
   microbit.seedRandom()
 end
 
---- The board starts, or starts again: everything afresh, and
---- the script from its beginning. What it sent through the port
---- stays sent.
+--- The board starts, or starts again: everything afresh, its
+--- sound cut off, and the script from its beginning. What it
+--- sent through the port stays sent.
 local function start()
+  love.audio.stop()
   openBoard()
   local env = script.open(MODULES)
   events.open(env, {
