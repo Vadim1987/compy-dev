@@ -93,6 +93,11 @@ describe("micro:bit simulator board #microbit", function()
     near(seen.path1291, { 0, 0.333, 0.831 })
   end)
 
+  it("shades a PWM by its value", function()
+    pins.setAnalogValue(pins.by_name.P0, 341)
+    near(draw().path909, { 0.277, 0.222, 0.554 })
+  end)
+
   it("colours an input by what the mouse drives it to",
     function()
       local p0 = pins.by_name.P0

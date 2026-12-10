@@ -56,9 +56,6 @@ local EDGE = {
 local PWM_CLOCK = 16
 local PWM_COUNTER = 32768
 local PWM_SCALE_MAX = 128
--- An analog output's value counts the part of each period the
--- PWM is high in steps of this many
-local PWM_STEPS = 1024
 -- The PWM's period at the start, in microseconds: 50 Hz
 local PWM_PERIOD = 20000
 
@@ -300,7 +297,7 @@ end
 
 --- @param pin table
 --- @param value integer 0 to FULL: how much of each period the
---- PWM is high, in PWM_STEPS
+--- PWM is high
 --- @return boolean ok false when the pin is not analog, or the
 --- value is out of range
 function pins.setAnalogValue(pin, value)
@@ -453,23 +450,18 @@ function pins.getAnalogPeriodUs(pin)
   return pwm_period
 end
 
---- The level an output is at now: a digital output's own; a
---- PWM's high for the first part of each period, as much of it
---- as the value says
+--- What an output puts out, 0 to FULL: a digital output its
+--- level, a PWM its value, the part of each period it is high,
+--- which is what an LED or a meter on the pin shows
 --- @param pin table
---- @return integer? 0 or 1; none when the pin is not an output
-function pins.outputLevel(pin)
+--- @return integer? none when the pin is not an output
+function pins.output(pin)
   if pin.mode == "digital_out" then
-    return pin.level
+    return pin.level * pins.FULL
   end
-  if pin.mode ~= "analog_out" then
-    return nil
+  if pin.mode == "analog_out" then
+    return pin.duty
   end
-  local phase = events.now() * 1000 % pwm_period
-  if phase < pwm_period * pin.duty / PWM_STEPS then
-    return 1
-  end
-  return 0
 end
 
 --- An input with events: a rise or a fall when its level has

@@ -226,18 +226,15 @@ describe("micro:bit simulator pins #microbit", function()
     assert.is_true(env.input)
   end)
 
-  it("puts out a level, and a PWM high for its part", function()
+  it("puts out a level, and a PWM its value", function()
     boot([[
       io.setDigitalValue(io.getPin(3), 1)
       io.setAnalogValue(io.getPin(4), 256)
     ]])
     run(20)
-    assert.are.equal(1, pins.outputLevel(pins.by_name.P3))
-    clock = 1
-    assert.are.equal(1, pins.outputLevel(pins.by_name.P4))
-    clock = 1.006
-    assert.are.equal(0, pins.outputLevel(pins.by_name.P4))
-    assert.is_nil(pins.outputLevel(pins.by_name.P6))
+    assert.are.equal(pins.FULL, pins.output(pins.by_name.P3))
+    assert.are.equal(256, pins.output(pins.by_name.P4))
+    assert.is_nil(pins.output(pins.by_name.P6))
   end)
 
   it("rounds the PWM's period as its clock does", function()

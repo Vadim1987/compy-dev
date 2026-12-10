@@ -134,7 +134,7 @@ describe("micro:bit simulator robots #microbit", function()
     assert.is_true(25 <= env.after - env.before)
     assert.is_nil(env.echoes)
     assert.is_true(30 <= env.last - env.after)
-    assert.are.equal(0, pins.outputLevel(pins.by_name.P16))
+    assert.are.equal(0, pins.output(pins.by_name.P16))
   end)
 
   it("reads the line sensors from P13 and P14", function()

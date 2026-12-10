@@ -49,11 +49,6 @@ local POWER_CONNECTOR = {
   ["3V"] = HIGH,
   GND = LOW
 }
--- An output's colour, by its level
-local LEVEL = {
-  [0] = LOW,
-  [1] = HIGH
-}
 -- How long the serial LED stays lit after a byte, in ms
 local SERIAL_LIT = 100
 
@@ -331,26 +326,23 @@ local function serialColor()
   return LED_OFF
 end
 
---- What the mouse drives an input to, as a colour from 0 V's to
---- 3 V's: an analog value between them is a blend of the two
+--- A pin's voltage as a colour from 0 V's to 3 V's: a value
+--- between them is a blend of the two
 --- @param value integer 0 to pins.FULL
 --- @return table
-local function drivenColor(value)
+local function voltageColor(value)
   return { blend(LOW, HIGH, value / pins.FULL) }
 end
 
---- A pin's strip's colour: its level's when an output; what the
---- mouse drives it to while held; its own otherwise
+--- A pin's strip's colour: what it puts out when an output;
+--- what the mouse drives it to while held; its own otherwise
 --- @param pin table
 --- @param id string a part of the strip
 --- @return table
 local function pinColor(pin, id)
-  local level = pins.outputLevel(pin)
-  if level then
-    return LEVEL[level]
-  end
-  if pin.outside then
-    return drivenColor(pin.outside)
+  local value = pins.output(pin) or pin.outside
+  if value then
+    return voltageColor(value)
   end
   return parts[id].color
 end
