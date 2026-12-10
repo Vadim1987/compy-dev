@@ -111,6 +111,12 @@ describe("micro:bit simulator board #microbit", function()
       near(draw().path909, { 0.831, 0.667, 0 })
     end)
 
+  it("measures how high up the strips a point is", function()
+    assert.are.equal(0.5, board.heightAt(386.435))
+    assert.are.equal(1, board.heightAt(330))
+    assert.are.equal(0, board.heightAt(420))
+  end)
+
   it("finds what a click reaches", function()
     assert.are.equal("A", board.placeAt(75, 225).name)
     assert.are.equal("RESET", board.placeAt(850, 50).name)

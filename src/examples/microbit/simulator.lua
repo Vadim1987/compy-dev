@@ -143,12 +143,12 @@ function love.mousepressed(x, y, button)
   if place.name == "RESET" then
     start()
   else
-    mouse.press(place, y)
+    mouse.press(place, board.heightAt(y))
   end
 end
 
 function love.mousemoved(_, y)
-  mouse.move(y)
+  mouse.move(board.heightAt(y))
 end
 
 function love.mousereleased(_, _, button)

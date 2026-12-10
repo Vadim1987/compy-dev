@@ -6,9 +6,13 @@
 -- - the logo, or a pin, that is a touch input: it goes to 0,
 --   touched;
 -- - a pin that is a digital input: high or low, by the half of
---   the pin pressed;
--- - a pin that is an analog input: the higher on the pin, the
---   higher the value; this one follows the pointer as it moves.
+--   the edge connector's strips pressed;
+-- - a pin that is an analog input: the higher up the strips,
+--   the higher the value; this one follows the pointer as it
+--   moves.
+--
+-- The board says how high up the strips the pointer is, the
+-- same on a pin's pad as on its strip.
 --
 -- A pin in any other mode, and the power connector, take no
 -- press.
@@ -26,24 +30,19 @@ local BUTTON_PINS = {
 
 local held, dragged
 
---- @param place table
---- @param y number
---- @return integer high or low, by the half of place y is in
-local function digitalAt(place, y)
-  if y < (place.top + place.bottom) / 2 then
+--- @param height number 0 to 1, as board.heightAt gives it
+--- @return integer high or low, by the half height is in
+local function digitalAt(height)
+  if height > 0.5 then
     return pins.FULL
   end
   return 0
 end
 
---- @param place table
---- @param y number
---- @return integer 0 at the bottom of place, FULL at its top,
---- and no further when y is past them
-local function analogAt(place, y)
-  local up = (place.bottom - y) / (place.bottom - place.top)
-  up = math.min(math.max(up, 0), 1)
-  return math.floor(up * pins.FULL + 0.5)
+--- @param height number 0 to 1, as board.heightAt gives it
+--- @return integer as much of FULL as height
+local function analogAt(height)
+  return math.floor(height * pins.FULL + 0.5)
 end
 
 --- The pin is driven to value until the mouse button comes up
@@ -56,23 +55,22 @@ end
 
 --- A pin pressed, by its mode
 --- @param pin table
---- @param place table
---- @param y number
-local function pressPin(pin, place, y)
+--- @param height number 0 to 1, as board.heightAt gives it
+local function pressPin(pin, height)
   if pin.touch then
     hold(pin, 0)
   elseif pin.mode == "digital_in" then
-    hold(pin, digitalAt(place, y))
+    hold(pin, digitalAt(height))
   elseif pin.mode == "analog_in" then
-    hold(pin, analogAt(place, y))
-    dragged = place
+    hold(pin, analogAt(height))
+    dragged = true
   end
 end
 
 --- The mouse button goes down on a place of the board
 --- @param place table as board.placeAt gives it
---- @param y number
-function mouse.press(place, y)
+--- @param height number 0 to 1, as board.heightAt gives it
+function mouse.press(place, height)
   local button_pin = BUTTON_PINS[place.name]
   if button_pin then
     hold(pins.by_name[button_pin], 0)
@@ -80,15 +78,15 @@ function mouse.press(place, y)
   end
   local pin = pins.by_name[place.name]
   if pin then
-    pressPin(pin, place, y)
+    pressPin(pin, height)
   end
 end
 
 --- The pointer moves: an analog input held follows it
---- @param y number
-function mouse.move(y)
+--- @param height number 0 to 1, as board.heightAt gives it
+function mouse.move(height)
   if dragged then
-    pins.drive(held, analogAt(dragged, y))
+    pins.drive(held, analogAt(height))
   end
 end
 

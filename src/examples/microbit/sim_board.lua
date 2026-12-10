@@ -266,6 +266,17 @@ function board.open()
   board.leds = darkMatrix()
 end
 
+--- How high y is up the edge connector's strips, which every
+--- pin has: the same on a pin's pad, its bottom level with
+--- theirs, as on its strip
+--- @param y number
+--- @return number 0 at the strips' bottom, 1 at their top, and
+--- no further when y is past them
+function board.heightAt(y)
+  local up = (STRIP_Y + STRIP_HEIGHT - y) / STRIP_HEIGHT
+  return math.min(math.max(up, 0), 1)
+end
+
 --- @param x number
 --- @param y number
 --- @return table? the place a click at x, y reaches
