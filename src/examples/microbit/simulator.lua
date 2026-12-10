@@ -61,9 +61,11 @@ local STEP = {
 local view = dump
 local back = 0
 -- The lines typed, newest last, and where the walk through
--- them is: past the newest is the line being typed
+-- them is: past the newest is the line being typed, kept as
+-- it was left while the walk is away from it
 local typed_lines = { }
 local at = 1
+local draft = ""
 
 --- A handler's mistake, said on the port and scrolled by on
 --- the display (lua_events_mistake)
@@ -220,13 +222,17 @@ end
 
 --- Up and down past the field's edge walk through the lines
 --- typed, as in the terminal project: up to the oldest, down
---- past the newest to an empty line; left and right do not
+--- past the newest back to the line being typed; left and
+--- right do not
 --- @param dir string
 local function walk(dir)
   local step = STEP[dir]
   if step then
+    if at > #typed_lines then
+      draft = compy.input.get_text()
+    end
     at = math.max(1, math.min(at + step, #typed_lines + 1))
-    compy.input.set_text(typed_lines[at] or "")
+    compy.input.set_text(typed_lines[at] or draft)
   end
 end
 
