@@ -49,6 +49,14 @@ local POWER_CONNECTOR = {
   ["3V"] = HIGH,
   GND = LOW
 }
+-- The pin a sound goes out on, besides the speaker
+-- (MicroBitAudio's, on from the start), and what it shows
+-- while one plays: a PWM about half its period high. Compy
+-- keeps its sounds' sources to itself, so the board goes by
+-- whether any plays; while the simulator runs, only the
+-- script's do.
+local AUDIO_PIN = "P0"
+local SOUND = pins.FULL / 2
 -- How long the serial LED stays lit after a byte, in ms
 local SERIAL_LIT = 100
 
@@ -339,19 +347,31 @@ end
 
 --- A pin's voltage as a colour from 0 V's to 3 V's: a value
 --- between them is a blend of the two
---- @param value integer 0 to pins.FULL
+--- @param value number 0 to pins.FULL
 --- @return table
 local function voltageColor(value)
   return { blend(LOW, HIGH, value / pins.FULL) }
 end
 
---- A pin's strip's colour: what it puts out when an output;
---- what the mouse drives it to while held; its own otherwise
+--- @param pin table
+--- @return number? SOUND on the sound's pin while one plays
+local function soundOn(pin)
+  local sounding = pin.name == AUDIO_PIN
+    and love.audio.getActiveSourceCount() > 0
+  if sounding then
+    return SOUND
+  end
+end
+
+--- A pin's strip's colour: the sound's while one plays on it;
+--- what it puts out when an output; what the mouse drives it
+--- to while held; its own otherwise
 --- @param pin table
 --- @param id string a part of the strip
 --- @return table
 local function pinColor(pin, id)
-  local value = pins.output(pin) or pin.outside
+  local value = soundOn(pin) or pins.output(pin)
+    or pin.outside
   if value then
     return voltageColor(value)
   end

@@ -8,7 +8,7 @@ package.path = "./src/examples/microbit/?.lua;" .. package.path
 require("util.color")
 
 describe("micro:bit simulator board #microbit", function()
-  local board, serial, pins, clock, drawn, color
+  local board, serial, pins, clock, sounds, drawn, color
 
   -- a stand-in for love.graphics: every call does nothing, but
   -- setColor, whose colour is kept
@@ -39,9 +39,13 @@ describe("micro:bit simulator board #microbit", function()
 
   before_each(function()
     clock = 0
+    sounds = 0
     _G.love = {
       graphics = graphics(),
       timer = { getTime = function() return clock end },
+      audio = {
+        getActiveSourceCount = function() return sounds end
+      },
       math = { triangulate = function(p) return { p } end }
     }
     _G.gfx = love.graphics
@@ -115,6 +119,13 @@ describe("micro:bit simulator board #microbit", function()
     assert.are.equal(0.5, board.heightAt(386.435))
     assert.are.equal(1, board.heightAt(330))
     assert.are.equal(0, board.heightAt(420))
+  end)
+
+  it("shades P0 while a sound plays", function()
+    sounds = 1
+    near(draw().path909, { 0.416, 0.167, 0.416 })
+    sounds = 0
+    near(draw().path909, { 0.831, 0.667, 0 })
   end)
 
   it("finds what a click reaches", function()
